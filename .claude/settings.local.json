@@ -1,0 +1,9 @@
+{
+  "enabledMcpjsonServers": [
+    "caido",
+    "playwright-webkit",
+    "playwright-chromium",
+    "playwright-chromium-b",
+    "mudhaxk_skills"
+  ]
+}

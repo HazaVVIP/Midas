@@ -1,0 +1,9 @@
+{
+  "theme": "dark",
+  "skipDangerousModePermissionPrompt": true,
+  "permissions": {
+    "defaultMode": "bypassPermissions"
+  },
+  "autoCompactEnabled": true,
+  "autoCompactWindow": 1000000
+}
