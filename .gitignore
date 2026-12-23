@@ -1,0 +1,27 @@
+# Per-machine configuration and credentials
+.claude/local/
+.claude/env.sh
+.claude/settings.local.json
+.claude/scripts/egress.env
+.claude/references/test-accounts.md
+.claude/state/
+.claude/logs/
+/targets/
+_tmp/
+**/_tmp/
+
+**/node_modules/
+
+# Local browser/MCP configuration
+.mcp.json
+.claude/playwright-caido.json
+
+# Common credential and key files
+*.pem
+*.key
+*.p12
+*.pfx
+*.env
+*.env.*
+!.env.example
+!.claude/examples/*.example

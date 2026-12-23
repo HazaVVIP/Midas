@@ -1,69 +1,34 @@
 ---
-description: Impor direktori target dari Cloudflare R2 (dibagikan oleh anggota tim)
-argument-hint: "<target> [--key <identifier>] [--list] [--search <query>]"
+description: Impor direktori target dari arsip lokal
+argument-hint: "<target> --archive <path>"
 ---
 
-Impor direktori target dari Cloudflare R2 yang dibagikan melalui `/export-target`. Mendukung daftar semua target yang tersedia, pencarian, dan impor versi tertentu.
+Impor target dari arsip lokal yang dipercaya. Tidak menimpa direktori target yang sudah ada.
 
 ## Penggunaan
 
 ```
-/import-target <target>              # Import latest version
-/import-target <target> --key <id>   # Import specific version (from share identifier)
-/import-target --list               # List all available targets
-/import-target --search <query>      # Search for a target
+/import-target <target> --archive <path>
 ```
 
 ## Contoh
 
-### Impor versi terbaru
-```
-/import-target swissb
-```
-Mengunduh ekspor terbaru `swissb` dari R2.
-
-### Impor dari share identifier
-```
-/import-target swissb --key targets/swissb-20260604-213000.tar.gz
-```
-Saat seseorang membagikan identifier setelah `/export-target`, tempel persis seperti itu.
-
-### Daftar semua target yang tersedia
-```
-/import-target --list
-```
-Menampilkan tabel semua target di R2 dengan jumlah versi dan timestamp.
-
-### Cari target
-```
-/import-target --search swiss
-```
-Menemukan semua target yang cocok dengan "swiss" pada namanya.
+Berikan nama target dan path arsip yang dibuat secara lokal atau diterima dari sumber tepercaya.
 
 ## Apa yang terjadi
 
-1. Mengunduh arsip dari R2
-2. Mencadangkan target lokal yang sudah ada (mengganti nama dengan `.backup-<timestamp>`)
-3. Mengekstrak ke `targets/<target>/`
+1. Memvalidasi nama target dan isi arsip
+2. Menolak path traversal, link, file khusus, dan target yang sudah ada
+3. Mengekstrak ke staging lokal, lalu memindahkan ke `targets/<target>/`
 
 ## Eksekusi
 
 ```bash
-# List all
-bash ".claude/scripts/import-target.sh" -List
-
-# Search
-bash ".claude/scripts/import-target.sh" -Search "[query]"
-
-# Import latest
-bash ".claude/scripts/import-target.sh" -Target "[target]"
-
-# Import specific key
-bash ".claude/scripts/import-target.sh" -Target "[target]" -Key "[key]"
+bash ".claude/tools/targets/import-target.sh" \
+  -Target "[target]" -Archive "_tmp/target-archives/[archive].tar.gz"
 ```
 
 ## Catatan
 
-- Target yang sudah ada dicadangkan sebelum ditimpa
-- Bucket R2 dibagikan ke seluruh tim
-- Lihat apa yang tersedia dulu dengan `/import-target --list`
+- Target yang sudah ada tidak ditimpa; pindahkan atau arsipkan secara manual terlebih dahulu jika penggantian memang disengaja.
+- Jangan impor arsip dari sumber yang tidak dipercaya.
