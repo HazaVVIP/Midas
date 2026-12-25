@@ -2,17 +2,22 @@
 """gmail-inbox.py — local Gmail IMAP reader for Midas.
 
 Purpose:
-  Read Midas' own Gmail inbox (manus05120@gmail.com) to extract registration
-  confirmation links, OTP codes, invite links, reset links, etc. without any
-  external inbox service or webhook.
+  Read Midas' two Gmail inboxes (Account A = manus05120@gmail.com,
+  Account B = haza05120@gmail.com) to extract registration confirmation links,
+  OTP codes, invite links, reset links, etc. without any external inbox service
+  or webhook. Two accounts support tests that need attacker + victim accounts.
 
 Credentials:
   Loaded from repo-root `.env` (or process environment, which wins):
-    MIDAS_EMAIL_ADDRESS       Gmail address
-    MIDAS_EMAIL_APP_PASSWORD  Gmail App Password (spaces tolerated)
-    MIDAS_IMAP_HOST           default imap.gmail.com
-    MIDAS_IMAP_PORT           default 993
-    MIDAS_IMAP_MAILBOX        default INBOX
+    MIDAS_EMAIL_A_ADDRESS       Account A Gmail address (default account)
+    MIDAS_EMAIL_A_APP_PASSWORD  Account A App Password (spaces tolerated)
+    MIDAS_EMAIL_B_ADDRESS       Account B Gmail address (secondary/victim)
+    MIDAS_EMAIL_B_APP_PASSWORD  Account B App Password (spaces tolerated)
+    MIDAS_IMAP_HOST             default imap.gmail.com
+    MIDAS_IMAP_PORT             default 993
+    MIDAS_IMAP_MAILBOX          default INBOX
+  Legacy MIDAS_EMAIL_ADDRESS / MIDAS_EMAIL_APP_PASSWORD are still accepted as
+  fallbacks for Account A.
 
 Safety:
   - Opens mailbox with EXAMINE (read-only) and fetches bodies with BODY.PEEK,
@@ -23,10 +28,11 @@ Safety:
 
 Examples:
   python3 .claude/tools/local/gmail-inbox.py check
+  python3 .claude/tools/local/gmail-inbox.py check --account B
   python3 .claude/tools/local/gmail-inbox.py list --limit 10
-  python3 .claude/tools/local/gmail-inbox.py list --to manus05120+attacker@gmail.com --unread
-  python3 .claude/tools/local/gmail-inbox.py wait --to manus05120+attacker@gmail.com --timeout 90 --json
-  python3 .claude/tools/local/gmail-inbox.py read 12345 --json
+  python3 .claude/tools/local/gmail-inbox.py list --account B --to haza05120+victim@gmail.com --unread
+  python3 .claude/tools/local/gmail-inbox.py wait --account A --to manus05120+attacker@gmail.com --timeout 90 --json
+  python3 .claude/tools/local/gmail-inbox.py read --account B 12345 --json
 """
 
 from __future__ import annotations
@@ -81,22 +87,50 @@ def load_dotenv(path: Path) -> None:
       os.environ[key] = value
 
 
-def get_config() -> dict:
+def get_config(selector: str = "A") -> dict:
   load_dotenv(ENV_PATH)
-  address = os.environ.get("MIDAS_EMAIL_ADDRESS", "").strip()
-  password = re.sub(r"\s+", "", os.environ.get("MIDAS_EMAIL_APP_PASSWORD", ""))
+  accounts: dict[str, dict] = {}
+  for label in ("A", "B"):
+    address = os.environ.get(f"MIDAS_EMAIL_{label}_ADDRESS", "").strip()
+    password = re.sub(r"\s+", "", os.environ.get(f"MIDAS_EMAIL_{label}_APP_PASSWORD", ""))
+    if label == "A":
+      # Legacy single-account names remain valid for Account A.
+      address = address or os.environ.get("MIDAS_EMAIL_ADDRESS", "").strip()
+      password = password or re.sub(r"\s+", "", os.environ.get("MIDAS_EMAIL_APP_PASSWORD", ""))
+    if address and password:
+      accounts[label] = {"label": label, "address": address, "password": password}
+  if not accounts:
+    raise SystemExit(
+      "gmail-inbox: missing Gmail credentials. Set MIDAS_EMAIL_A_ADDRESS and "
+      "MIDAS_EMAIL_A_APP_PASSWORD (plus MIDAS_EMAIL_B_* for Account B) "
+      f"in {ENV_PATH} or the environment."
+    )
+  sel = (selector or "A").strip()
+  chosen: str | None = None
+  if sel.upper() in accounts:
+    chosen = sel.upper()
+  else:
+    lowered = sel.lower()
+    for label, acct in accounts.items():
+      local_part = acct["address"].split("@", 1)[0].lower()
+      if lowered in (
+        acct["address"].lower(),
+        local_part,
+        f"akun-{label.lower()}",
+        f"account-{label.lower()}",
+      ):
+        chosen = label
+        break
+  if chosen is None:
+    available = ", ".join(f"{label}={acct['address']}" for label, acct in sorted(accounts.items()))
+    raise SystemExit(f"gmail-inbox: unknown account {selector!r}; available: {available}")
   host = os.environ.get("MIDAS_IMAP_HOST", "imap.gmail.com").strip() or "imap.gmail.com"
   mailbox = os.environ.get("MIDAS_IMAP_MAILBOX", "INBOX").strip() or "INBOX"
   try:
     port = int(os.environ.get("MIDAS_IMAP_PORT", "993") or 993)
   except ValueError:
     port = 993
-  if not address or not password:
-    raise SystemExit(
-      "gmail-inbox: missing MIDAS_EMAIL_ADDRESS or MIDAS_EMAIL_APP_PASSWORD. "
-      f"Set them in {ENV_PATH} or the environment."
-    )
-  return {"address": address, "password": password, "host": host, "port": port, "mailbox": mailbox}
+  return {**accounts[chosen], "host": host, "port": port, "mailbox": mailbox}
 
 
 # ---------------------------------------------------------------------------
@@ -467,6 +501,7 @@ def cmd_check(args, cfg: dict, imap: imaplib.IMAP4_SSL) -> int:
     print(json.dumps({
       "ok": True,
       "account": cfg["address"],
+      "account_label": cfg.get("label", "A"),
       "mailbox": cfg["mailbox"],
       "host": cfg["host"],
       "messages": message_count,
@@ -475,7 +510,10 @@ def cmd_check(args, cfg: dict, imap: imaplib.IMAP4_SSL) -> int:
       "plus_tag_example": plus_example,
     }, ensure_ascii=False, indent=2))
   else:
-    print(f"OK account={cfg['address']} mailbox={cfg['mailbox']} messages={message_count} unread={len(unseen)}")
+    print(
+      f"OK account={cfg.get('label', 'A')}:{cfg['address']} mailbox={cfg['mailbox']} "
+      f"messages={message_count} unread={len(unseen)}"
+    )
     if latest_line:
       print(latest_line)
     print(f"plus_tag_example={plus_example}")
@@ -608,11 +646,19 @@ def build_parser() -> argparse.ArgumentParser:
   )
   sub = parser.add_subparsers(dest="command", required=True)
 
+  def add_account_arg(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+      "--account", "-a", default="A", metavar="A|B|ADDRESS",
+      help="Gmail account: A (default), B, or full email/local-part",
+    )
+
   p_check = sub.add_parser("check", help="Verify credentials and IMAP access")
+  add_account_arg(p_check)
   p_check.add_argument("--json", action="store_true")
   p_check.set_defaults(func=cmd_check)
 
   def add_filter_args(p: argparse.ArgumentParser) -> None:
+    add_account_arg(p)
     p.add_argument("--to", dest="to", help="Filter by recipient substring (supports Gmail +tag address)")
     p.add_argument("--from", dest="from_", help="Filter by sender substring")
     p.add_argument("--subject", help="Filter by subject substring")
@@ -627,6 +673,7 @@ def build_parser() -> argparse.ArgumentParser:
   p_list.set_defaults(func=cmd_list)
 
   p_read = sub.add_parser("read", help="Fetch one message by UID with body, links, OTP candidates")
+  add_account_arg(p_read)
   p_read.add_argument("uid", help="IMAP UID from list/wait output")
   p_read.add_argument("--json", action="store_true", help="Emit JSON")
   p_read.add_argument("--html", action="store_true", help="Include raw HTML in human output")
@@ -650,7 +697,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
   parser = build_parser()
   args = parser.parse_args(argv)
-  cfg = get_config()
+  cfg = get_config(getattr(args, "account", "A"))
   imap = connect(cfg)
   try:
     return int(args.func(args, cfg, imap))

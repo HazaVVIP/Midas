@@ -5,49 +5,52 @@ description: GUNAKAN SKILL INI kapan pun Anda membutuhkan alamat email nyata yan
 
 # Email Inbox — Akun Uji Terkendali
 
-## Mode Utama Midas — Gmail IMAP (`manus05120@gmail.com`)
+## Mode Utama Midas — Gmail IMAP (Account A & B)
 
-Inbox utama Midas adalah **`manus05120@gmail.com`**, dibaca langsung via IMAP memakai skrip lokal read-only (tanpa VPS, Resend, atau webhook). Kredensial ada di `.env` root repo (`MIDAS_EMAIL_ADDRESS`, `MIDAS_EMAIL_APP_PASSWORD`, `MIDAS_IMAP_HOST`, `MIDAS_IMAP_PORT`, `MIDAS_IMAP_MAILBOX`) — **jangan pernah print/commit nilai password**.
+Midas memiliki dua inbox Gmail untuk pengujian yang membutuhkan 2 akun: **Account A = `manus05120@gmail.com`** (primary/attacker) dan **Account B = `haza05120@gmail.com`** (secondary/victim). Keduanya dibaca langsung via IMAP memakai skrip lokal read-only (tanpa VPS, Resend, atau webhook). Kredensial ada di `.env` root repo (`MIDAS_EMAIL_A_ADDRESS`, `MIDAS_EMAIL_A_APP_PASSWORD`, `MIDAS_EMAIL_B_ADDRESS`, `MIDAS_EMAIL_B_APP_PASSWORD`, `MIDAS_IMAP_HOST`, `MIDAS_IMAP_PORT`, `MIDAS_IMAP_MAILBOX`) — **jangan pernah print/commit nilai password**.
 
-**Alat:** `python3 .claude/tools/local/gmail-inbox.py` (IMAP read-only: `EXAMINE` + `BODY.PEEK`; tidak menandai email terbaca dan tidak mengirim email).
+**Alat:** `python3 .claude/tools/local/gmail-inbox.py` (IMAP read-only: `EXAMINE` + `BODY.PEEK`; tidak menandai email terbaca dan tidak mengirim email). Pilih akun dengan `--account A` (default) atau `--account B`.
 
 ```bash
-# 1. Verifikasi kredensial / koneksi IMAP
-python3 .claude/tools/local/gmail-inbox.py check
+# 1. Verifikasi kredensial / koneksi IMAP kedua akun
+python3 .claude/tools/local/gmail-inbox.py check --account A
+python3 .claude/tools/local/gmail-inbox.py check --account B
 
 # 2. Daftar email masuk untuk role tertentu (plus-tag)
-python3 .claude/tools/local/gmail-inbox.py list --to manus05120+attacker@gmail.com --since 15m --limit 5
+python3 .claude/tools/local/gmail-inbox.py list --account A --to manus05120+attacker@gmail.com --since 15m --limit 5
+python3 .claude/tools/local/gmail-inbox.py list --account B --to haza05120+victim@gmail.com --since 15m --limit 5
 
 # 3. Tunggu email verifikasi baru setelah submit form (paling umum)
 #    Output JSON: subject, from, text, html, links[], otp_candidates[]
-python3 .claude/tools/local/gmail-inbox.py wait \
-  --to manus05120+attacker@gmail.com --timeout 90 --json
+python3 .claude/tools/local/gmail-inbox.py wait --account B \
+  --to haza05120+victim@gmail.com --timeout 90 --json
 
 # 4. Baca body lengkap berdasarkan UID dari list/wait
-python3 .claude/tools/local/gmail-inbox.py read <uid> --json
+python3 .claude/tools/local/gmail-inbox.py read --account B <uid> --json
 ```
 
 **Plus-tagging multi-role (wajib untuk multi-identitas):**
-- `manus05120+attacker@gmail.com`, `manus05120+victim@gmail.com`, `manus05120+org-owner@gmail.com`, dst. — semua masuk ke inbox yang sama; gunakan `--to` untuk memisahkan.
-- Untuk run paralel/race tambahkan tag unik: `manus05120+attacker-race1@gmail.com`.
+- Account A: `manus05120+attacker@gmail.com`, `manus05120+attacker2@gmail.com`, `manus05120+org-owner@gmail.com`, dst.
+- Account B: `haza05120+victim@gmail.com`, `haza05120+victim2@gmail.com`, `haza05120+org-member@gmail.com`, dst.
+- Semua masuk ke inbox akun masing-masing; gunakan `--account <A|B> --to` untuk memisahkan. Untuk run paralel/race tambahkan tag unik: `haza05120+victim-race1@gmail.com`.
 
-**Alur mandiri registrasi & verifikasi:**
-1. Isi form registrasi target dengan alamat plus-tag role (mis. `manus05120+attacker@gmail.com`).
-2. Submit, lalu jalankan `wait --to <alamat> --subject "<kunci verifikasi>" --timeout 90 --json` (atau `--since 5m` jika email mungkin sudah tiba sebelum script mulai).
+**Alur mandiri registrasi & verifikasi (2 akun attacker/victim):**
+1. Isi form registrasi akun attacker dengan alamat dari Account A (mis. `manus05120+attacker@gmail.com`) dan akun victim dengan alamat dari Account B (mis. `haza05120+victim@gmail.com`).
+2. Submit, lalu jalankan `wait --account <A|B> --to <alamat> --subject "<kunci verifikasi>" --timeout 90 --json` (atau `--since 5m` jika email mungkin sudah tiba sebelum script mulai).
 3. Ambil tautan dari `links[]` atau kode dari `otp_candidates[]` di output JSON.
-4. Buka tautan / masukkan OTP untuk menyelesaikan verifikasi, lalu lanjut login dan tangkap sesi via Caido.
+4. Buka tautan / masukkan OTP untuk menyelesaikan verifikasi kedua akun, lalu lanjut login dan tangkap sesi via Caido.
 5. Simpan output `read --json` sebagai bukti pengiriman email (`inbox-delivery-proof.json`) di folder replay/evidence target bila diperlukan.
 
 **Aturan & batas:**
-- Selalu filter (`--to`/`--subject`/`--since`) — jangan membuka/menyalin email pribadi yang tidak terkait pengujian.
+- Selalu filter (`--account`/`--to`/`--subject`/`--since`) — jangan membuka/menyalin email pribadi yang tidak terkait pengujian.
 - Read-only: jangan ubah/hapus email; jangan tandai terbaca.
-- Bila email tidak tiba dalam 90 detik: cek `list --since 10m`, cek respons target, retry sekali dengan tag baru; total tunggu ≤ 2 menit lalu tandai unconfirmed.
-- Bila target menolak alamat plus-tag, gunakan `manus05120@gmail.com` tanpa tag.
+- Bila email tidak tiba dalam 90 detik: cek `list --account <A|B> --since 10m`, cek respons target, retry sekali dengan tag baru; total tunggu ≤ 2 menit lalu tandai unconfirmed.
+- Bila target menolak alamat plus-tag, gunakan `manus05120@gmail.com` (Account A) atau `haza05120@gmail.com` (Account B) tanpa tag.
 
 > **Prasyarat opsional (legacy Resend):** bagian API Resend di bawah memakai `RESEND_API_KEY`, `OOB_BASE_URL`, dan `OOB_DOMAIN` (lihat `.claude/examples/env.sh.example`; simpan di `.claude/local/env.sh`). Tanpa kredensial tersebut, gunakan mode Gmail IMAP di atas — langkah API/Resend di bawah tidak akan berfungsi.
 
 ## Tujuan
-Menyediakan inbox nyata untuk registrasi, OTP, 2FA, konfirmasi perubahan email, reset password, undangan tim, keanggotaan org, dan eskalasi role. Mode utama Midas adalah Gmail IMAP `manus05120@gmail.com` (bagian paling atas); suite alamat `@security.mudhaxkservices.com` + Resend di bawah ini adalah legacy/opsional.
+Menyediakan inbox nyata untuk registrasi, OTP, 2FA, konfirmasi perubahan email, reset password, undangan tim, keanggotaan org, dan eskalasi role. Mode utama Midas adalah Gmail IMAP Account A (`manus05120@gmail.com`) dan Account B (`haza05120@gmail.com`) — bagian paling atas; suite alamat `@security.mudhaxkservices.com` + Resend di bawah ini adalah legacy/opsional.
 
 JANGAN gunakan alamat pribadi pihak ketiga. Gunakan inbox Midas (plus-tag) atau alamat domain uji di bawah agar pengiriman dapat diamati, bertimestamp, dan dapat dibuktikan dalam laporan.
 

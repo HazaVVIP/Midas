@@ -170,23 +170,23 @@ Pemindaian CVE terhubung ke alur kerja normal:
 Temuan CVE mengikuti alur validator + triager yang sama. CVSS dipetakan ke severity BB: CVSS 9.0+ → P1, 7.0-8.9 → P2, 4.0-6.9 → P3, <4.0 → P4. PoC CVE terkonfirmasi langsung ke `findings/`.
 
 ## Infrastruktur Akun Uji
-Akun uji lama: `<role>@security.mudhaxkservices.com` (dapat di-poll Resend), alias Intigriti, akun social-login, higiene password. **Inbox utama Midas saat ini: `manus05120@gmail.com` via Gmail IMAP — lihat bagian "Inbox Email Midas" di bawah.**
+Akun uji lama: `<role>@security.mudhaxkservices.com` (dapat di-poll Resend), alias Intigriti, akun social-login, higiene password. **Dua inbox utama Midas saat ini via Gmail IMAP:** Account A `manus05120@gmail.com` (primary/attacker) dan Account B `haza05120@gmail.com` (secondary/victim) — lihat bagian "Inbox Email Midas" di bawah.
 Tabel lengkap + kredensial: Baca `.claude/references/test-accounts.md`.
 Aturan penamaan: prefix = role. Minimum: `attacker@`, `victim@` + nama per-role. Polling inbox: `Read .claude/skills/email-inbox/SKILL.md` (mode utama: Gmail IMAP `python3 .claude/tools/local/gmail-inbox.py`).
 
-## Inbox Email Midas — Gmail IMAP (manus05120@gmail.com)
-Midas memiliki inbox Gmail sendiri untuk registrasi & verifikasi akun uji secara mandiri — tanpa VPS, Resend, atau webhook. Kredensial disimpan di `.env` root repo (`MIDAS_EMAIL_ADDRESS`, `MIDAS_EMAIL_APP_PASSWORD`, `MIDAS_IMAP_HOST`, `MIDAS_IMAP_PORT`, `MIDAS_IMAP_MAILBOX`). **`.env` wajib di-gitignore; jangan pernah commit, print, atau tempel nilai `MIDAS_EMAIL_APP_PASSWORD` ke laporan/chat.**
+## Inbox Email Midas — Gmail IMAP (Account A & B)
+Midas memiliki dua inbox Gmail untuk registrasi & verifikasi akun uji secara mandiri — tanpa VPS, Resend, atau webhook. Pengujian yang butuh 2 akun memakai **Account A sebagai attacker/primary** dan **Account B sebagai victim/secondary** (peran boleh ditukar sesuai skenario). Kredensial disimpan di `.env` root repo (`MIDAS_EMAIL_A_ADDRESS`, `MIDAS_EMAIL_A_APP_PASSWORD`, `MIDAS_EMAIL_B_ADDRESS`, `MIDAS_EMAIL_B_APP_PASSWORD`, `MIDAS_IMAP_HOST`, `MIDAS_IMAP_PORT`, `MIDAS_IMAP_MAILBOX`). **`.env` wajib di-gitignore; jangan pernah commit, print, atau tempel nilai app password mana pun ke laporan/chat.**
 
-- **Alat:** `python3 .claude/tools/local/gmail-inbox.py` — IMAP read-only (`EXAMINE` + `BODY.PEEK`); tidak menandai email terbaca dan tidak mengirim email.
+- **Alat:** `python3 .claude/tools/local/gmail-inbox.py` — IMAP read-only (`EXAMINE` + `BODY.PEEK`); tidak menandai email terbaca dan tidak mengirim email. Pilih akun dengan `--account A` (default) atau `--account B` (juga menerima alamat email).
 - **Perintah:**
-  - `python3 .claude/tools/local/gmail-inbox.py check` — verifikasi login/IMAP.
-  - `python3 .claude/tools/local/gmail-inbox.py list --to <alamat> --since 15m --limit 5 --json` — daftar email masuk.
-  - `python3 .claude/tools/local/gmail-inbox.py wait --to <alamat> --subject "<kata>" --timeout 90 --json` — tunggu email verifikasi baru; output berisi `links` + `otp_candidates`.
-  - `python3 .claude/tools/local/gmail-inbox.py read <uid> --json` — ambil body lengkap, `links`, `otp_candidates`.
-- **Plus-tagging multi-role:** gunakan `manus05120+<role>@gmail.com` (mis. `manus05120+attacker@gmail.com`, `manus05120+victim@gmail.com`, `manus05120+org-owner@gmail.com`) agar tiap role punya identitas berbeda tetapi semua email masuk ke inbox yang sama. Filter dengan `--to manus05120+<role>@gmail.com`. Untuk run paralel tambahkan tag run, mis. `manus05120+attacker-race1@gmail.com`.
-- **Alur mandiri:** daftar akun di target memakai alamat plus-tag → setelah submit form panggil `wait --to <alamat> --timeout 90` (atau `--since 5m` bila email mungkin sudah tiba) → ambil tautan verifikasi/OTP dari output → selesaikan verifikasi/login. Simpan bukti email (output `read --json`) ke `sessions/.../inbox-delivery-proof.json` atau `targets/<target>/cache/evidence/` bila relevan.
+  - `python3 .claude/tools/local/gmail-inbox.py check --account A` / `--account B` — verifikasi login/IMAP.
+  - `python3 .claude/tools/local/gmail-inbox.py list --account B --to <alamat> --since 15m --limit 5 --json` — daftar email masuk.
+  - `python3 .claude/tools/local/gmail-inbox.py wait --account B --to <alamat> --subject "<kata>" --timeout 90 --json` — tunggu email verifikasi baru; output berisi `links` + `otp_candidates`.
+  - `python3 .claude/tools/local/gmail-inbox.py read --account B <uid> --json` — ambil body lengkap, `links`, `otp_candidates`.
+- **Plus-tagging multi-role:** kedua akun mendukung plus-tag: `manus05120+<role>@gmail.com` (inbox A) dan `haza05120+<role>@gmail.com` (inbox B). Contoh: `manus05120+attacker@gmail.com`, `haza05120+victim@gmail.com`, `haza05120+org-owner@gmail.com`. Semua tetap masuk ke inbox akun masing-masing; filter dengan `--account <A|B> --to <alamat>`. Untuk run paralel tambahkan tag run, mis. `haza05120+victim-race1@gmail.com`.
+- **Alur mandiri 2 akun:** daftar akun attacker dengan alamat dari Account A dan akun victim dengan alamat dari Account B (plus-tag bila perlu) → setelah submit form panggil `wait --account <A|B> --to <alamat> --timeout 90` → ambil tautan verifikasi/OTP dari output → selesaikan verifikasi/login kedua akun. Simpan bukti email (output `read --json`) ke `sessions/.../inbox-delivery-proof.json` atau `targets/<target>/cache/evidence/` bila relevan.
 - **Batas:** hanya baca email yang relevan dengan pengujian (selalu filter `--to`/`--subject`/`--since`); jangan menyalin email pribadi atau kode akun lain ke laporan/percakapan. Jangan pernah mengubah/menghapus email di inbox.
-- **Fallback:** bila target menolak plus-tag, gunakan `manus05120@gmail.com`. Bila email verifikasi tidak tiba dalam 90 detik: cek `list --since 10m`, cek respons target, lalu retry sekali dengan tag baru — jangan menunggu lebih dari 2 menit total.
+- **Fallback:** bila target menolak plus-tag, gunakan `manus05120@gmail.com` (Account A) atau `haza05120@gmail.com` (Account B). Bila email verifikasi tidak tiba dalam 90 detik: cek `list --account <A|B> --since 10m`, cek respons target, lalu retry sekali dengan tag baru — jangan menunggu lebih dari 2 menit total.
 - **Resend/alias lama** (`<role>@security.mudhaxkservices.com`, `@bugcrowdninja.com`, `@intigriti.me`) tetap ada di `.claude/skills/email-inbox/SKILL.md` sebagai opsional/legacy; default utama Midas adalah Gmail IMAP di atas.
 
 ## Notifikasi & Input Operator
