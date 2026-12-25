@@ -1,4 +1,4 @@
-Muat skill analisis frontend: `Read .claude/skills/on-demand/frontend-analysis/SKILL.md`
+Muat skill analisis frontend: `Read .claude/skills/frontend-analysis/SKILL.md`
 
 Lalu jalankan sesi analisis front-end penuh terhadap: `$ARGUMENTS`
 

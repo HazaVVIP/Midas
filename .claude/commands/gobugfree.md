@@ -38,12 +38,12 @@ mcp__foxhound__fill_form → tab_id, fields: [
 ```
 - Juga set field username/nickname jika ada → `mudhaxk`
 - Set password → gunakan password uji standar
-- Jika CAPTCHA muncul → kirim ping input Discord dengan screenshot. Pengguna menyelesaikan manual.
+- Jika CAPTCHA muncul → catat input-required (`notify.mjs -Type input`) dengan screenshot. Pengguna menyelesaikan manual.
 - Jika verifikasi fidentity terpicu langsung → selesaikan. Ini pemeriksaan dokumen ID + selfie 90 detik.
 
 ### Step 3 — Verifikasi email
 ```
-Read .claude/skills/on-demand/email-inbox/SKILL.md
+Read .claude/skills/email-inbox/SKILL.md
 → Poll inbox for verification email to [REDACTED-TEST-EMAIL]
 → Extract verification link
 → mcp__foxhound__navigate → verification link
@@ -56,9 +56,9 @@ Setelah Level 1, Anda dapat mengakses program publik. Untuk program privat/butuh
 - Negara tempat tinggal utama
 - Diverifikasi via panggilan video atau layanan ID eksternal (fidentity)
 
-Langkah ini membutuhkan dokumen identitas asli pengguna. Tandai di Discord jika perlu:
+Langkah ini membutuhkan dokumen identitas asli pengguna. Catat input-required via notify.mjs jika perlu:
 ```powershell
-bash "$CLAUDE_PROJECT_DIR/send-discord.sh" \
+node "$CLAUDE_PROJECT_DIR/.claude/tools/local/notify.mjs" \
 -Type input -Target "gobugfree" \
 -Reason "GoBugFree Level 2 verification requires ID document + video call. Complete at gobugfree.com/profile." \
 -Action "Complete Level 2 identity verification for GoBugFree account."
@@ -399,7 +399,7 @@ Jika halaman program tidak mencantumkan hadiah eksplisit, periksa frasa seperti 
 
 5. Setelah scaffold selesai:
 ```powershell
-bash "$CLAUDE_PROJECT_DIR/send-discord.sh" \
+node "$CLAUDE_PROJECT_DIR/.claude/tools/local/notify.mjs" \
 -Type notification -Target "<slug>" \
 -Message "Imported GoBugFree program: <name> | Max: CHF <maxReward> (~$<usd>) | <scopeCount> assets | Swiss platform"
 ```

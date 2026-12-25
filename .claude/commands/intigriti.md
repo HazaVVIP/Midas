@@ -366,7 +366,7 @@ To import: /intigriti import <handle>
 ## Mode: `import <handle>`
 
 1. **Resolve handle.** Ambil dump (satu curl). Temukan program yang `.handle === <arg>`, ATAU `.company_handle === <arg>`, ATAU `<company_handle>/<handle> === <arg>`. Terima juga URL `app.intigriti.com`/`www.intigriti.com` penuh — parse segmen company/handle darinya.
-- Jika tidak ditemukan di dump (program baru): coba `https://app.intigriti.com/programs/<arg>/<arg>/detail`; jika 404, kirim ping input Discord untuk meminta URL program. JANGAN scaffold scope kosong.
+- Jika tidak ditemukan di dump (program baru): coba `https://app.intigriti.com/programs/<arg>/<arg>/detail`; jika 404, catat input-required (`notify.mjs -Type input`) untuk meminta URL program. JANGAN scaffold scope kosong.
 
 2. **Ambil halaman detail:** `https://app.intigriti.com/programs/<company_handle>/<handle>/detail` (host ditukar dari `url` dump). Publik, tanpa auth. Gunakan untuk deskripsi, matriks hadiah, dan aturan — dump menyediakan scope terstruktur + lantai/plafon bounty.
 
@@ -415,7 +415,7 @@ Hadiah Intigriti = **severity** (baris) × **tier aset** (kolom). Tarik jumlah s
 
 5. Setelah scaffold selesai:
 ```bash
-bash "$CLAUDE_PROJECT_DIR/send-discord.sh" \
+node "$CLAUDE_PROJECT_DIR/.claude/tools/local/notify.mjs" \
 -Type notification -Target "<handle>" \
 -Message "Imported Intigriti program: <name> | Max: <currency><maxReward> | <scopeCount> assets (<tier1Count> Tier 1) | 2FA:<yes/no> | /intigriti import"
 ```
@@ -427,7 +427,7 @@ bash "$CLAUDE_PROJECT_DIR/send-discord.sh" \
 - **curl arkadiyt mengembalikan kosong / non-JSON / 404:** path branch `main` mungkin telah bergeser. Retry sekali; lalu fallback ke mirror Tier-4 (`Osb0rn3/bugbounty-targets/main/programs/intigriti.json`), lalu ke listing resmi Tier-3 (`www.intigriti.com/researchers/bug-bounty-programs`). Tandai di output sumber mana yang digunakan.
 - **Halaman detail mengembalikan pemberitahuan redirect** (`www` → `app`): fetch ulang URL `app.intigriti.com` secara langsung. Selalu bangun URL detail dengan host `app`.
 - **Halaman detail sparse / hanya shell:** jarang (ini SSR publik). Fallback ke skoring/import pada scope + deskripsi per-target dump saja; tandai bahwa brief program tidak tersedia.
-- **Handle tidak ditemukan di dump saat import:** program mungkin baru atau privat. Coba langsung `app.intigriti.com/programs/<arg>/<arg>/detail`; jika 404, ping input Discord untuk URL — jangan pernah scaffold scope kosong.
+- **Handle tidak ditemukan di dump saat import:** program mungkin baru atau privat. Coba langsung `app.intigriti.com/programs/<arg>/<arg>/detail`; jika 404, input-required lokal (`notify.mjs -Type input`) untuk URL — jangan pernah scaffold scope kosong.
 - **Semua hasil dikecualikan oleh gerbang software:** laporkan jumlahnya dan sarankan `search <keyword>` atau `match best` untuk pass penuh. (Seharusnya sangat jarang di Intigriti.)
 - **Nol kecocokan setelah skoring:** perluas — gabungkan lebih sedikit kode skill atau gunakan `all`.
 - **Rate limited:** GitHub raw dan `app.intigriti.com` statis dan ringan; beri jarak panggilan WebFetch 1–2 detik jika perlu.

@@ -15,7 +15,7 @@ Deploy server callback untuk menangkap token OAuth, mengonfirmasi blind SSRF, at
 ## Apa yang dilakukannya
 
 1. Memuat skill callback server
-2. Mengedit `CONFIG` di `.claude/scripts/callback-server.js` untuk target saat ini
+2. Mengedit `CONFIG` di `.claude/tools/infra/callback-server.js` untuk target saat ini
 3. Menjalankan server pada port yang ditentukan
 4. Menginstruksikan Anda untuk membuka terminal kedua untuk SSH tunnel
 5. Setelah tunnel aktif, memperbarui `redirectUri` dan memulai ulang
@@ -23,9 +23,9 @@ Deploy server callback untuk menangkap token OAuth, mengonfirmasi blind SSRF, at
 
 ## Eksekusi
 
-1. Baca skill: `Read .claude/skills/on-demand/callback-server/SKILL.md`
-2. Muat `.claude/scripts/callback-server.js` dan konfigurasikan untuk target saat ini
-3. Jalankan dengan `node .claude/scripts/callback-server.js [port]`
+1. Baca skill: `Read .claude/skills/callback-server/SKILL.md`
+2. Muat `.claude/tools/infra/callback-server.js` dan konfigurasikan untuk target saat ini
+3. Jalankan dengan `node .claude/tools/infra/callback-server.js [port]`
 4. SSH tunnel: `ssh -R 80:localhost:[port] localhost.run`
 5. Setelah callback korban, baca token dari `_tmp/oauth-tokens.json`
 

@@ -413,14 +413,14 @@ if (m) {
   - `GET /engagements/<slug>/announcements.json?preview=true` → pengumuman terbaru (bonus, perubahan scope, promosi)
   
   4. **Jika halaman mengembalikan login wall** (jarang, hanya untuk program privat/invite-only):
-  - Kirim ping input Discord untuk meminta brief yang ditempel
+  - Catat input-required (`notify.mjs -Type input`) untuk meminta brief yang ditempel
   - JANGAN lanjutkan dengan scope kosong
   
   5. Setelah field diekstrak, **lanjutkan dengan semua langkah dari `/import-program`** — klasifikasi hadiah Step 0 hingga ringkasan Step 5.
   
   6. Setelah scaffold selesai:
   ```powershell
-  bash "$CLAUDE_PROJECT_DIR/send-discord.sh" \
+  node "$CLAUDE_PROJECT_DIR/.claude/tools/local/notify.mjs" \
   -Type notification -Target "<slug>" \
   -Message "Imported Bugcrowd program: <title> | Max: $<maxReward> | Scope rank: <scopeRank>/4 | <targetCount> targets"
   ```

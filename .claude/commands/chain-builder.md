@@ -15,7 +15,7 @@ Bangun exploit chain mulai dari `$ARGUMENTS`.
 
 1. **Muat Gadget 1** — baca file primitive. Pahami persis apa yang dilakukannya.
 
-2. **Identifikasi kandidat chain** — menggunakan tabel routing `07-chain-protocol.md`, tentukan kandidat Gadget 2 yang paling mungkin berdasarkan kelas Gadget 1.
+2. **Identifikasi kandidat chain** — gunakan tabel routing chain di bawah (Bagian "Chain A→B yang Diketahui"), tentukan kandidat Gadget 2 yang paling mungkin berdasarkan kelas Gadget 1.
 
 3. **Petakan endpoint sibling** — temukan semua endpoint dalam controller/module/grup API yang sama dengan Gadget 1:
 - Prefix path yang sama
@@ -26,17 +26,17 @@ Terapkan kelas bug Gadget 1 ke setiap sibling.
 4. **Uji hipotesis chain** — pilih chain dengan probabilitas tertinggi dari tabel routing. Uji Gadget 2 dalam ISOLASI PENUH (sesi baru, state bersih, seolah Gadget 1 tidak ada).
 
 5. **Eksekusi chain** jika kedua gadget terkonfirmasi:
-- Ikuti log eksekusi chain `07-chain-protocol.md` Step 4
+- Ikuti log eksekusi chain (dokumentasikan tiap langkah real time)
 - Dokumentasikan setiap langkah secara real time
 - Hitung dampak gabungan
 
-6. **Pivot jika Gadget 2 gagal** — periksa tabel Adaptive Pivot `07-chain-protocol.md` untuk kandidat Gadget 2 alternatif.
+6. **Pivot jika Gadget 2 gagal** — periksa tabel routing chain di bawah untuk kandidat Gadget 2 alternatif.
 
 7. **Keluarkan keputusan chain**:
 - Chain terkonfirmasi → tulis ke `findings/` segera
 - Chain tidak terkonfirmasi setelah 48h → kirim Gadget 1 standalone malam ini
 
-## Chain A→B yang Diketahui (dari 07-chain-protocol.md)
+## Chain A→B yang Diketahui
 | Gadget A | Cari B | Dampak Gabungan |
 |----------|-----------|----------------|
 | Email change IDOR | Password reset sends to current email | P1 ATO |

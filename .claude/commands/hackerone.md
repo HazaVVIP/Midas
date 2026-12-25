@@ -18,7 +18,7 @@ Semua data diambil dari endpoint publik HackerOne. Tidak diperlukan autentikasi 
 
 Token **Hacker API** HackerOne dikonfigurasi — membuka data program/scope terstruktur (finding targets) dan pengiriman laporan terprogram, melampaui scraping publik di atas.
 
-**Kredensial** — env var, ada di `~/.zshrc` (lokal) dan `~/.env` (VPS):
+**Kredensial** — env var, simpan di `.claude/local/env.sh` (atau environment shell):
 ```
 HACKERONE_API_TOKEN=O6FAzx/O8BApcUNoWgJFfdZi7VJPzwZSpjtEJN4cxfE=
 HACKERONE_API_USERNAME=          # ⚠ API token identifier (H1 → Settings → API Tokens). REQUIRED — set before use.
@@ -460,14 +460,14 @@ Catat ini di `special_notes` — program managed memiliki triage lebih konsisten
 
 3. **Jika halaman adalah program invite-only / privat:**
 - Halaman akan mengembalikan pesan akses terbatas atau redirect ke login
-- Kirim ping input Discord untuk meminta brief yang ditempel
+- Catat input-required (`notify.mjs -Type input`) untuk meminta brief yang ditempel
 - JANGAN lanjutkan dengan scope kosong
 
 4. Setelah field diekstrak, **lanjutkan dengan semua langkah dari `/import-program`** — klasifikasi hadiah Step 0 hingga ringkasan Step 5 — menggunakan data yang diekstrak sebagai input program yang di-parse.
 
 5. Setelah scaffold selesai:
 ```powershell
-bash "$CLAUDE_PROJECT_DIR/send-discord.sh" \
+node "$CLAUDE_PROJECT_DIR/.claude/tools/local/notify.mjs" \
 -Type notification -Target "<handle>" \
 -Message "Imported HackerOne program: <name> | Max: $<maxReward> | <scopeCount> assets | Managed: <yes/no> | /hackerone import"
 ```

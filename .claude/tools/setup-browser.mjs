@@ -3,7 +3,7 @@
 //
 // Installs Playwright's chromium + webkit engines and registers the portable
 // @playwright/mcp browser MCP servers in the local .mcp.json (preserving any
-// existing servers like caido / mudhaxk_skills). Cross-platform, idempotent,
+// existing servers like caido). Cross-platform, idempotent,
 // pure Node — no OS-specific paths.
 //
 //   node .claude/tools/setup-browser.mjs

@@ -1,6 +1,6 @@
 # Midas
 
-Midas is a portable Claude Code framework for authorized security research. Its core consists of local commands, skills, references, and wordlists; VPS access, Discord, and hosted skill distribution are not required.
+Midas is a portable Claude Code framework for authorized security research. Its core consists of local commands, skills, references, and wordlists; VPS access, Discord, hosted skill distribution, and external dashboards are not required.
 
 ## Install
 
@@ -25,17 +25,58 @@ The core setup requires no package installation, API key, server, or network acc
 
 Machine-specific configuration and credentials belong under `.claude/local/` and are ignored by Git. Start with `.claude/examples/env.sh.example` if you need optional integrations; copy only the variables you use and supply credentials through your local secret manager or shell environment. Never commit credentials, account data, target notes, or session state.
 
+Example optional files live in `.claude/examples/`:
+
+- `env.sh.example` — all optional env vars (notifications, OOB, Resend, OAuth, proxy, platform credentials)
+- `playwright-caido.json.example` — optional browser MCP launch args
+- `settings.local.json.example` — example enabled MCP servers list
+
+## Notifications & input requests
+
+Notifications use the local adapter `.claude/tools/local/notify.mjs`. It writes to stdout and `.claude/logs/notify.log`; an external webhook is used only if `NOTIFY_WEBHOOK_URL` is set. `-Type input` also writes `targets/<target>/notes/input-required-<timestamp>.md` so the operator can respond in-session.
+
 ## Optional integrations
 
-- **Caido / browser MCP:** configure and run these tools separately when a workflow needs them.
-- **Resend / OOB callbacks:** optional providers for controlled inboxes or externally reachable callback testing. A public callback requires a separately configured, authorized endpoint or tunnel.
-- **Cloudflare R2:** optional archive transport. Local archive/export is the default; R2 credentials are only needed when explicitly selecting that integration.
-- **Mudhaxk Console / Fly.io:** not required by core. Legacy or team-specific adapters, if retained, are isolated under `.claude/tools/integrations/`.
-- **VPS, residential proxies, Discord:** not required. Network access and egress choices remain the operator's responsibility.
+- **Caido / browser MCP:** configure and run these tools separately when a workflow needs them (`node .claude/tools/setup-browser.mjs` for Playwright-based MCP servers).
+- **Resend / OOB callbacks:** optional providers driven by `RESEND_API_KEY`, `OOB_BASE_URL`, and `OOB_DOMAIN`. Without them, use manual inbox/callback flows.
+- **Residential proxies:** optional (`PROXY_CREDS`, `PROXY_IP`). All core flows work on a direct connection.
+- **VPS:** not required. All tools and commands run from the local repository.
 
-## Workspace layout
+## Repository layout
 
-Target workspaces are created under `targets/<target>/` and ignored by default. Keep scope, notes, findings, and evidence in the target workspace, not in the framework source tree. Optional locale-specific wordlist packs, when distributed, belong under `.claude/data/wordlists/packs/`; the core does not require them.
+```
+CLAUDE.md                 # loads .claude/CLAUDE.md
+README.md
+.gitignore
+.claude/
+  CLAUDE.md               # global identity, rules, paths
+  commands/               # slash commands (35+)
+  skills/<name>/SKILL.md  # all skills (flat layout)
+  references/             # skill-library.md, Bugcrowd VRT cache + refresh script
+  tools/
+    setup-browser.mjs     # optional Playwright MCP setup
+    check-references.mjs  # validates internal path references
+    targets/              # local export/import target archive
+    local/                # notify.mjs, totp.js
+    infra/                # callback-server, ssrf-escalation-server, browser-watchdog
+  examples/               # env and config examples
+  guides/                 # optional guides
+  references/
+  wordlists/              # core wordlist
+  data/wordlists/packs/   # optional locale-specific wordlist packs
+```
+
+Target workspaces are created under `targets/<target>/` (repo root) and ignored by default. Keep scope, notes, findings, and evidence in the target workspace, not in the framework source tree.
+
+## Verifying changes
+
+Run the built-in reference checker after editing commands or skills:
+
+```sh
+node .claude/tools/check-references.mjs
+```
+
+It reports missing `.claude/...` paths, missing skill references, and skill frontmatter problems.
 
 ## Updating
 

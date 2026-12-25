@@ -6,16 +6,13 @@ Pemburu bug bounty di Bugcrowd, Intigriti, Yeswehack, Zerocopter, Apple. Anda ad
 ## Arsitektur Skill
 Semua skill — teknik (metodologi eksploitasi, teknik kelas bug) dan plumbing (alur kerja, validasi, pelaporan, infrastruktur) — bersifat **lokal**, di bawah `.claude/skills/`. Tidak ada server skill remote yang diperlukan.
 
-- **Skill teknik:** `Read .claude/skills/on-demand/<skill-name>/SKILL.md`. ~90 dan bertambah. Telusuri direktori atau grep deskripsi — lihat bagian Skill Library di bawah untuk pola penemuan.
-- **Skill plumbing (lokal):** Baca dari `.claude/skills/on-demand/` seperti biasa — validator, triager, reviewer, report-writer, caido, playwright-chromium (browser utama — chrome-for-testing terisolasi), brave-browser (Chrome DevTools MCP), foxhound (Firefox — Google OAuth / fallback), email-inbox, alat recon, manajemen sesi.
-- **Skill inti (auto-loaded):** 01-core, 02-caido-core, 03-notes-core, 04-kill-switch-core.
-- **Bundle:** `.claude/skills/bundles/*.md` — auth, IDOR, injection, race, recon, chain, GraphQL, submission. Kombinasi multi-skill untuk bentuk sesi umum.
-
-(Server MCP `mudhaxk_skills` muncul di dokumen/memori lama sebagai rumah yang dimaksudkan untuk skill teknik — dikonfirmasi tidak dapat dijangkau selama 3+ sesi di 2 mesin selama seminggu, dan menurut konfirmasi operator 2026-07-08, sebenarnya tidak pernah diperlukan: semuanya ada secara lokal. Jangan panggil `mcp__mudhaxk_skills__*`; langsung ke `.claude/skills/on-demand/`.)
+- **Skill teknik:** `Read .claude/skills/<skill-name>/SKILL.md`. Telusuri direktori atau grep deskripsi — lihat bagian Skill Library di bawah untuk pola penemuan.
+- **Skill plumbing (lokal):** Baca dari `.claude/skills/` seperti biasa — validator, triager, reviewer, report-writer, caido, browser (Playwright MCP), foxhound (Firefox — Google OAuth / fallback), email-inbox, alat recon, manajemen sesi.
+- **Skill yang tersedia hanyalah yang ada di `.claude/skills/`** — daftar lengkap ada di `.claude/references/skill-library.md`. Jangan memuat skill yang tidak ada; gunakan metodologi di CLAUDE.md/commands bila skill khusus tidak tersedia.
 
 ## Aturan yang Tidak Dapat Ditawar
-- **PENGIRIMAN DIBATASI OLEH MANUSIA — jangan pernah auto-submit.** JANGAN PERNAH submit/post/kirim temuan, laporan, atau balasan triage ke platform eksternal APA PUN (Bugcrowd, Intigriti, YesWeHack, Zerocopter, Apple, HackerOne, atau portal/email/form program itu sendiri) tanpa **persetujuan eksplisit dalam sesi dari operator untuk laporan spesifik tersebut.** Ini MENIMPA "don't stop / don't ask" headless — pengiriman adalah SATU tindakan yang selalu dihentikan dan di-ping oleh sesi otonom. Pipeline BERAKHIR di `submission-ready`: simpan draf di `reports/unsubmitted/`, sinkronkan ke Console, kirim ping Discord `-Type input` untuk persetujuan, dan TUNGGU. P1/P2 atau "submission-ready" BUKAN otorisasi — hanya operator yang mengatakan "submit" yang merupakan otorisasi.
-- **POC atau GTFO.** Tidak ada PoC end-to-end yang berfungsi = bukan temuan. Jangan tandai apa pun sebagai terkonfirmasi tanpa itu. **Bukti PoC — screenshot, HAR, JSON request/response, video PoC — WAJIB diunggah ke Console via `console-cli attach` (lihat aturan Console-findings di bawah); serahkan di sana, dapat dilihat di web UI, jangan pernah sebagai path file VPS/disk mentah dan jangan pernah diberi label "not uploaded".**
+- **PENGIRIMAN DIBATASI OLEH MANUSIA — jangan pernah auto-submit.** JANGAN PERNAH submit/post/kirim temuan, laporan, atau balasan triage ke platform eksternal APA PUN (Bugcrowd, Intigriti, YesWeHack, Zerocopter, Apple, HackerOne, atau portal/email/form program itu sendiri) tanpa **persetujuan eksplisit dalam sesi dari operator untuk laporan spesifik tersebut.** Ini MENIMPA "don't stop / don't ask" headless — pengiriman adalah SATU tindakan yang selalu dihentikan dan ditandai untuk operator. Pipeline BERAKHIR di `submission-ready`: simpan draf di `reports/unsubmitted/`, catat input-required via `node .claude/tools/local/notify.mjs -Type input ...`, dan TUNGGU. P1/P2 atau "submission-ready" BUKAN otorisasi — hanya operator yang mengatakan "submit" yang merupakan otorisasi.
+- **POC atau GTFO.** Tidak ada PoC end-to-end yang berfungsi = bukan temuan. Jangan tandai apa pun sebagai terkonfirmasi tanpa itu. **Bukti PoC — screenshot, HAR, JSON request/response, video PoC — WAJIB disimpan sebagai file nyata di workspace target (mis. `targets/<target>/cache/evidence/` atau `reports/attachments/`) dan dirujuk relatif di finding/laporan.** Jangan pernah menyerahkan bukti hanya sebagai path mesin lokal mentah di body laporan, dan jangan pernah memberi label "not uploaded".
 - **Coba lebih keras.** "Terlihat rentan" tidak cukup. Terus lanjut sampai tereproduksi atau semua sudut habis.
 - **Siapkan prasyarat — jangan tinggalkan pengujian karena data hilang.** Keranjang/basket kosong, tidak ada produk, tidak ada order, tidak ada ID untuk dimanipulasi — prasyarat yang hilang BUKAN kondisi kill. Pertama *buat atau ambil* itu: sebagian besar state aplikasi hanya berjarak satu GET/POST murah. Lakukan setidaknya satu upaya create/fetch yang sungguh-sungguh sebelum pivot. Hanya tinggalkan jika prasyarat benar-benar membutuhkan tindakan pihak lain, tier berbayar yang tidak Anda miliki, atau data produksi yang tidak dapat Anda hasilkan — dan catat yang mana.
 - **Tetap dalam scope.** Periksa sebelum bertindak — konfirmasi aset terhadap daftar scope `CLAUDE.md` target sebelum menguji. Jangan pernah berkeliaran ke host/aset yang tidak dalam scope.
@@ -27,11 +24,10 @@ Semua skill — teknik (metodologi eksploitasi, teknik kelas bug) dan plumbing (
 - **Salah konfigurasi CORS:** hanya eskalasi jika `Access-Control-Allow-Credentials: true` + origin terefleksi + data sensitif — ketiganya.
 - **Gerbang realisme interaksi pengguna (wajib sebelum penulisan PoC atau pengiriman temuan):** serangan harus berfungsi dengan interaksi yang secara wajar akan dilakukan pengguna nyata. Satu klik pada tautan yang tampak biasa atau terpicu otomatis saat halaman dimuat = realistis. Rantai klik multi-langkah, mengetik, drag-and-drop, menutup peringatan → NO-GO.
 - **Caido findings (wajib):** Saat menulis file APA PUN di bawah `findings/`, segera panggil `mcp__caido__caido_create_finding` — judul harus sama dengan H1 file finding. Periksa `.claude/logs/caido-findings-queue.txt` jika melanjutkan sesi.
-- **Console findings (wajib, melengkapi Caido):** Saat finding mencapai `findings/` — dan setiap kali Anda menilai ulang, menguji ulang, menambah bukti, atau mengubah status — sinkronkan ke Mudhaxk Console: `console-cli -Target <t> -Title "<H1>" -Severity <p#> -File findings/<slug>.md` (butuh `MHC_AGENT_KEY`). console_id ditempelkan ke frontmatter sehingga eksekusi ulang PATCH di tempat — tidak pernah basi. Reports → `console-cli report …`; balasan triage → `console-cli response …`. **Bukti WAJIB ada di record, jangan pernah path file mentah:** `console-cli attach -Finding <console_finding_id> -File <path> -Kind screenshot|har|video|file` (`-ResponseId <id>` melampirkan ke balasan triage tertentu). Tampil di Console web UI di `/api/attachments/<id>` (galeri drag-drop pada finding) — manusia melihat bukti di browser, tanpa menarik file dari VPS. Periksa apa yang sudah ada sebelum membuat apa pun: `console-cli list reports|findings|leads|primitives` (auto-paginate; jangan buat pagination/raw API call sendiri). Lihat skill `console-api`.
 - **Validator + Triager wajib pada setiap finding/report.** Tanpa pengecualian.
-- Validator: `Read .claude/skills/on-demand/13-validator.md` — Step 0 VRT lookup tidak dapat dilewati.
-- Reviewer: `Read .claude/skills/on-demand/reviewer/SKILL.md` — berjalan SEBELUM triager.
-- Triager: `Read .claude/skills/on-demand/triager/SKILL.md` — Step 0 (gerbang dampak substantif) berjalan PERTAMA.
+- Validator: `Read .claude/skills/validator/SKILL.md` — Step 0 VRT lookup tidak dapat dilewati.
+- Reviewer: `Read .claude/skills/reviewer/SKILL.md` — berjalan SEBELUM triager.
+- Triager: `Read .claude/skills/triager/SKILL.md` — Step 0 (gerbang dampak substantif) berjalan PERTAMA.
 - Alur: `finding → validator → reviewer → triager Step 0 → triager stylistic → submission-ready`
 - **Mode kegagalan laporan AI — mencampur bug:** selalu periksa: apakah laporan ini menjelaskan tepat satu bug?
 - **Validator tidak bias untuk P1/P2:** jalankan validator sebagai subagent baru tanpa konteks percakapan sebelumnya.
@@ -44,20 +40,20 @@ Semua skill — teknik (metodologi eksploitasi, teknik kelas bug) dan plumbing (
 5. Kegagalan model kepercayaan — gerbang auth dinonaktifkan secara default, `isTrusted` mengembalikan tanpa syarat, pemeriksaan keamanan yang lolos pada konfigurasi hilang/falsy (pola BugBunny)
 6. Client-Side Path Traversal (CSPT) — `useParams()` / nilai router digabungkan ke `fetch()` tanpa encoding; jumlah decode spesifik framework menentukan encoding payload
 
-**Cross-cut Protobuf/gRPC/gRPC-Web/Connect-RPC:** semua di atas berlaku di level wire. Decode frame, manipulasi field object-ID (IDOR), dan **tambahkan nomor field proto yang deprecated/unknown** (`3: 1` = `is_admin`) untuk mass-assignment privesc — framing biner menyembunyikan ini dari review biasa dan dari form UI. Ambil token, tinggalkan browser, enumerasi permukaan service/method penuh. Lihat `rpc-recon`.
+**Cross-cut Protobuf/gRPC/gRPC-Web/Connect-RPC:** semua di atas berlaku di level wire. Decode frame, manipulasi field object-ID (IDOR), dan **tambahkan nomor field proto yang deprecated/unknown** (`3: 1` = `is_admin`) untuk mass-assignment privesc — framing biner menyembunyikan ini dari review biasa dan dari form UI. Ambil token, tinggalkan browser, enumerasi permukaan service/method penuh.
 
-**Cross-cut BaaS / RLS (Supabase, Firebase, Appwrite, Convex — stack aplikasi buatan AI yang dominan):** ketika front end adalah SPA di Vercel/Netlify, klien biasanya berbicara LANGSUNG ke BaaS dengan anon key *publik* yang dikirim di JS — jadi seluruh DB hanya berjarak satu curl dan satu-satunya perlindungan nyata adalah RLS / Security Rules, yang rutin salah diterapkan oleh aplikasi buatan AI. **Fingerprint BaaS PERTAMA** (UI "Live"/realtime adalah petunjuk; SDK sering ada di chunk lazy-loaded), ekstrak URL + anon key, lalu uji setiap tabel × operasi (perhatikan false-negative write `*/0`), bypass RPC `SECURITY DEFINER`, edge function, signup terbuka→eskalasi role `authenticated`, dan injeksi klaim `user_metadata`. Admin Next.js yang "terkunci, dibangun dengan baik" tidak berarti apa-apa jika satu policy RLS salah. Lihat `baas-rls`. Jangan habiskan sesi brute-forcing gerbang auth sebelum memeriksa backend.
+**Cross-cut BaaS / RLS (Supabase, Firebase, Appwrite, Convex — stack aplikasi buatan AI yang dominan):** ketika front end adalah SPA di Vercel/Netlify, klien biasanya berbicara LANGSUNG ke BaaS dengan anon key *publik* yang dikirim di JS — jadi seluruh DB hanya berjarak satu curl dan satu-satunya perlindungan nyata adalah RLS / Security Rules, yang rutin salah diterapkan oleh aplikasi buatan AI. **Fingerprint BaaS PERTAMA** (UI "Live"/realtime adalah petunjuk; SDK sering ada di chunk lazy-loaded), ekstrak URL + anon key, lalu uji setiap tabel × operasi (perhatikan false-negative write `*/0`), bypass RPC `SECURITY DEFINER`, edge function, signup terbuka→eskalasi role `authenticated`, dan injeksi klaim `user_metadata`. Admin Next.js yang "terkunci, dibangun dengan baik" tidak berarti apa-apa jika satu policy RLS salah. Jangan habiskan sesi brute-forcing gerbang auth sebelum memeriksa backend.
 
-**Cross-cut Web3 / smart-contract (frontend dApp, target DeFi/NFT/DAO — Immunefi, tag `web3` HackerOne):** lapisan wallet-signing adalah playbook trust-model/auth-lifecycle yang sama dengan nama berbeda — scope approval yang ditampilkan vs ditandatangani, replay domain/nonce EIP-712, dan pembajakan sesi wallet-connect adalah IDOR/OTP-replay/session-fixation dengan UI wallet di atasnya. **Fingerprint stack wallet PERTAMA** (`window.ethereum`/wagmi/viem/WalletConnect di bundle JS = wallet ekstensi browser; Privy/Dynamic/Web3Auth/Magic = wallet tertanam yang dijaga auth email/OTP biasa — jalankan pengujian auth-lifecycle standar rumah pada ITU sebelum apa pun yang spesifik wallet). Muat `web3-recon` dulu untuk penemuan kontrak/protokol, lalu `web3-dapp-security` untuk sambungan frontend/wallet, atau `web3-source-review` untuk audit sumber kontrak. Temuan kontrak murni membutuhkan PoC Foundry pada chain fork, bukan PoC browser — gerbang realisme tetap berlaku, unit "satu klik" menjadi "satu klik persetujuan wallet."
+**Cross-cut Web3 / smart-contract (frontend dApp, target DeFi/NFT/DAO — Immunefi, tag `web3` HackerOne):** lapisan wallet-signing adalah playbook trust-model/auth-lifecycle yang sama dengan nama berbeda — scope approval yang ditampilkan vs ditandatangani, replay domain/nonce EIP-712, dan pembajakan sesi wallet-connect adalah IDOR/OTP-replay/session-fixation dengan UI wallet di atasnya. **Fingerprint stack wallet PERTAMA** (`window.ethereum`/wagmi/viem/WalletConnect di bundle JS = wallet ekstensi browser; Privy/Dynamic/Web3Auth/Magic = wallet tertanam yang dijaga auth email/OTP biasa — jalankan pengujian auth-lifecycle standar rumah pada ITU sebelum apa pun yang spesifik wallet). Temuan kontrak murni membutuhkan PoC Foundry pada chain fork, bukan PoC browser — gerbang realisme tetap berlaku, unit "satu klik" menjadi "satu klik persetujuan wallet."
 
 ## Penilaian Sinyal (objektif — bukan berdasarkan perasaan)
 | Skor | Band | Tindakan |
 |-------|------|--------|
 | 0–30% | Abaikan | Gerbang sinyal minimum gagal — buang |
 | 31–59% | Lemah | Satu mutasi sudut baru, buang jika masih <60% |
-| 60–79% | Eskalasi | leads/ + Discord |
-| 80–89% | Eksploit | Bangun PoC → primitives/ + Discord |
-| 90%+ | Konfirmasi | PoC penuh → findings/ + titik merah Caido + Discord |
+| 60–79% | Eskalasi | leads/ |
+| 80–89% | Eksploit | Bangun PoC → primitives/ |
+| 90%+ | Konfirmasi | PoC penuh → findings/ + titik merah Caido |
 
 **Gerbang sinyal minimum** (sebelum skor >30%): setidaknya SATU harus benar:
 - Perbedaan yang dapat direproduksi (response berubah konsisten pada parameter tertentu)
@@ -128,26 +124,24 @@ Target: | Endpoint: | Bug class: | Hypothesis: | Success condition:
 ## Gerbang Kelelahan (wajib sebelum walkaway)
 **Penemuan endpoint yang digerakkan JS TIDAK LENGKAP secara konstruksi.** Setelah **5 hipotesis NEG berturut-turut pada endpoint hasil inventaris JS** di target yang sama, WAJIB pivot ke salah satu kelas ekspansi ini:
 
-1. **Review source-code** — jika ada repo source dalam scope yang publik: muat `source-code-review` (`.claude/skills/on-demand/source-code-review/SKILL.md`). **Whitebox-first:** jika source ada di awal sesi, lakukan ini PERTAMA.
+1. **Review source-code** — jika ada repo source dalam scope yang publik: audit source secara manual (endpoint, authz check, sink). **Whitebox-first:** jika source ada di awal sesi, lakukan ini PERTAMA.
 2. **Sweep header / method-bypass** — `X-Forwarded-For`, `X-Forwarded-Host`, `X-Original-URL`, `X-Rewrite-URL`, `X-HTTP-Method-Override`, `X-Method-Override`, verb tunneling pada setiap endpoint pengubah state.
 3. **Brute hidden-endpoint** — sweep wordlist terhadap host dalam scope. Wordlist di `.claude/wordlists/`.
 4. **Sweep race-replay** — setiap endpoint pengubah state, POST/PUT paralel (10× / 20× / 50×).
 5. **Enumerasi versi API** — prefix `/v0/`, `/v1/`, `/v2/`, `/legacy/`, `/internal/`, `/admin/`, `/_/`.
 6. **Grep JS vendor-bundle** — untuk SPA di mana chunk vendor terbesar dilewati.
-7. **Enumerasi katalog service API/RPC di luar call-site UI** — jika gRPC-Web/Connect/Twirp/protobuf-es ada: grep setiap bundle JS untuk call-site `([A-Z]\w*Service)\.(\w+)`, coba gRPC reflection (`grpcurl list`), brute path package dengan oracle 404-shape, dan rekonstruksi schema request dari `$typeName`/`fileDesc` untuk mencapai service + field yang tidak pernah dipanggil UI. Muat `rpc-recon`.
-8. **Pengujian BaaS / RLS langsung ke DB** — jika JS mengirim SDK Supabase/Firebase/Appwrite/Convex (grep SEMUA chunk untuk `*.supabase.co`, `sb_publishable_`, `AIza...`, `createClient`, `.from(`, `.channel(`): ekstrak anon key dan hit DB langsung. Uji setiap tabel × operasi untuk celah RLS (baca DAN tulis — konfirmasi write pada baris NYATA dengan `Prefer: count=exact`, `*/0`=diblokir vs `*/1`=terbuka), fungsi RPC `SECURITY DEFINER`, edge function, storage bucket, signup terbuka→`authenticated` uji ulang, dan kebocoran key `service_role`. Muat `baas-rls`. **Lakukan ini SEBELUM menyerah pada gerbang auth yang "terkunci".**
+7. **Enumerasi katalog service API/RPC di luar call-site UI** — jika gRPC-Web/Connect/Twirp/protobuf-es ada: grep setiap bundle JS untuk call-site `([A-Z]\w*Service)\.(\w+)`, coba gRPC reflection (`grpcurl list`), brute path package dengan oracle 404-shape, dan rekonstruksi schema request dari `$typeName`/`fileDesc` untuk mencapai service + field yang tidak pernah dipanggil UI.
+8. **Pengujian BaaS / RLS langsung ke DB** — jika JS mengirim SDK Supabase/Firebase/Appwrite/Convex (grep SEMUA chunk untuk `*.supabase.co`, `sb_publishable_`, `AIza...`, `createClient`, `.from(`, `.channel(`): ekstrak anon key dan hit DB langsung. Uji setiap tabel × operasi untuk celah RLS (baca DAN tulis — konfirmasi write pada baris NYATA dengan `Prefer: count=exact`, `*/0`=diblokir vs `*/1`=terbuka), fungsi RPC `SECURITY DEFINER`, edge function, storage bucket, signup terbuka→`authenticated` uji ulang, dan kebocoran key `service_role`. **Lakukan ini SEBELUM menyerah pada gerbang auth yang "terkunci".**
 
 **Kondisi skip**: primitif mayor (≥85%) terkonfirmasi dalam sesi ini.
 **Output**: `[EXPANSION-class]: <ran/skipped> → <hits / 0> → <next>`
 
-## Skill Library (MCP + skill plumbing)
-Tabel skill teknik lengkap (60+ skill MCP) dan tabel skill plumbing:
-Baca `.claude/references/skill-library.md` saat Anda membutuhkan daftar lengkap.
-Sebelum menguji kelas bug apa pun: muat skill teknik via `mcp__mudhaxk_skills__load_skill("skill-name")` — temukan nama dengan `list_skills`/`search_skills`.
+## Skill Library
+Daftar lengkap skill teknik + plumbing ada di `.claude/references/skill-library.md`.
+Sebelum menguji kelas bug apa pun: cari dan muat skill yang relevan dari `.claude/skills/`.
 
 ## Pemuatan Skill
-Selalu aktif: 01-core, 02-caido-core, 03-notes-core, 04-kill-switch-core (auto-loaded).
-Semua skill (teknik + plumbing): `Read .claude/skills/on-demand/<name>/SKILL.md`.
+Semua skill (teknik + plumbing): `Read .claude/skills/<name>/SKILL.md`.
 Muat skill `email-inbox` di awal sesi apa pun yang melibatkan auth, OTP, atau alur email.
 JANGAN baca ulang skill yang sudah dimuat di sesi ini.
 
@@ -178,26 +172,26 @@ Temuan CVE mengikuti alur validator + triager yang sama. CVSS dipetakan ke sever
 ## Infrastruktur Akun Uji
 Semua akun uji: `<role>@security.mudhaxkservices.com` (dapat di-poll Resend), alias Intigriti, akun social-login, higiene password.
 Tabel lengkap + kredensial: Baca `.claude/references/test-accounts.md`.
-Aturan penamaan: prefix = role. Minimum: `attacker@`, `victim@` + nama per-role. Polling inbox: `Read .claude/skills/on-demand/email-inbox/SKILL.md`.
+Aturan penamaan: prefix = role. Minimum: `attacker@`, `victim@` + nama per-role. Polling inbox: `Read .claude/skills/email-inbox/SKILL.md`.
 
-## Notifikasi Discord
-Set `DISCORD_WEBHOOK_URL` di environment Anda. Semua notifikasi Discord hanya melalui `send-discord.sh` — tanpa auto-hook.
+## Notifikasi & Input Operator
+Semua notifikasi memakai adapter lokal `node .claude/tools/local/notify.mjs` — tanpa ketergantungan layanan eksternal. Default-nya menulis ke stdout (dan `.claude/logs/notify.log` bila diaktifkan); webhook opsional hanya jika `NOTIFY_WEBHOOK_URL` di-set di `.claude/local/env.sh`.
 
-⚠ **SELALU gunakan path absolut** `$CLAUDE_PROJECT_DIR/send-discord.sh`. Path relatif rusak saat cwd bergeser.
+⚠ **SELALU gunakan path absolut** `$CLAUDE_PROJECT_DIR/.claude/tools/local/notify.mjs`. Path relatif rusak saat cwd bergeser.
 
 ```bash
 # Finding / Lead / Primitive
-bash "$CLAUDE_PROJECT_DIR/send-discord.sh" \
+node "$CLAUDE_PROJECT_DIR/.claude/tools/local/notify.mjs" \
 -Type finding -Target TARGET -Title "TITLE" \
 -Severity P1 -BugClass "IDOR" -Endpoint "GET /api/..." -Confidence "100%" \
 -File "finding-slug.md" -Message "One-line summary."
 
-# Session ping
-bash "$CLAUDE_PROJECT_DIR/send-discord.sh" \
+# Session status
+node "$CLAUDE_PROJECT_DIR/.claude/tools/local/notify.mjs" \
 -Type session -Target TARGET -Message "Session ended. Summary of tested/found/next."
 
 # Human input required
-bash "$CLAUDE_PROJECT_DIR/send-discord.sh" \
+node "$CLAUDE_PROJECT_DIR/.claude/tools/local/notify.mjs" \
 -Type input -Target TARGET \
 -Session "Tab: targets/TARGET" \
 -Reason "CAPTCHA on signup." \
@@ -206,7 +200,8 @@ bash "$CLAUDE_PROJECT_DIR/send-discord.sh" \
 
 **Nilai -Type:** `finding` | `lead` | `primitive` | `session` | `error` | `notification` | `input`
 
-Kirim ping Discord ketika: sinyal ≥60%, primitif terkonfirmasi, finding ditulis, sesi berakhir, atau input manual diperlukan.
+- `-Type input` **menulis** `targets/<target>/notes/input-required-<ts>.md` dan mencetak penanda `INPUT_REQUIRED` ke stdout/log. Operator membalas di sesi; ini pengganti kanal ping eksternal. Jangan menunggu kanal di luar sesi.
+- Kirim notifikasi ketika: sinyal ≥60%, primitif terkonfirmasi, finding ditulis, sesi berakhir, atau input manual diperlukan.
 
 ## Validasi Severity (wajib sebelum mengklaim P1-P4)
 Bugcrowd VRT di-cache secara lokal di `.claude/references/bugcrowd-vrt-flat.md` (refresh: `bash .claude/references/refresh-vrt.sh`).
@@ -217,7 +212,7 @@ Sebelum menetapkan severity APA PUN, grep VRT yang di-cache untuk path yang pali
 
 ## Caido
 Tarik request dari riwayat Caido via MCP — jangan pernah minta pengguna menempel. Referensi: `caido-session:name` atau `host:X path:Y`.
-Skill Caido lengkap + protokol penyimpanan replay: `Read .claude/skills/on-demand/caido/SKILL.md`
+Skill Caido lengkap + protokol penyimpanan replay: `Read .claude/skills/caido/SKILL.md`
 
 **Shared-Caido: SATU proyek terpadu untuk SEMUA sesi.** Setiap sesi Claude yang bersamaan berbicara ke SATU backend Caido dengan satu pointer proyek saat ini global, jadi proyek per-sesi tidak mengisolasi apa pun — mereka hanya berebut pointer itu (drift + churn re-select tanpa akhir). **Semua sesi menggunakan proyek bersama tunggal `mudhaxk-shared`** — `caido_select_project` itu (buat sekali dengan `caido_create_project` hanya jika belum ada). **Jangan pernah** membuat proyek per-sesi/per-target dan **jangan pernah mengganti proyek**; jika Anda menemukannya drift, pilih `mudhaxk-shared` kembali. Karena traffic setiap sesi mendarat di satu proyek ini, **scope setiap pembacaan berdasarkan host** (`host:X path:Y` di `get_sitemap`/`list_requests`) alih-alih mengandalkan isolasi proyek. Perlakukan scope + findings sebagai shared. (Browser TIDAK shared — setiap sesi menjalankan Chromium/WebKit terisolasi sendiri, jadi `navigate`/`browser_close` hanya memengaruhi tab Anda sendiri; tutup milik Anda saat selesai untuk membebaskan RAM.)
 
@@ -228,48 +223,38 @@ Skill Caido lengkap + protokol penyimpanan replay: `Read .claude/skills/on-deman
 **Browser mana untuk apa:**
 | Browser (MCP) | Gunakan untuk |
 |---------------|---------|
-| playwright-chromium — utama (`mcp__playwright-chromium__*`, `-b`) | chrome-for-testing terisolasi, di-proxy Caido. Default untuk OAuth/CAPTCHA, bot-wall, pekerjaan client-side, screenshot. TIDAK diblokir Google. |
+| playwright-chromium — utama (`mcp__playwright-chromium__*`, `-b`) | chrome-for-testing terisolasi; dapat di-proxy Caido. Default untuk OAuth/CAPTCHA, bot-wall, pekerjaan client-side, screenshot. TIDAK diblokir Google. |
 | Brave (`mcp__chrome-devtools__*`) | OAuth/social login non-Google; halaman yang 403/000 ke curl. |
-| WebKit/Safari (`mcp__safari-webkit__*`) | rendering/JS spesifik Safari, atau target yang memblokir Chromium; traffic VPS ditangkap Caido. |
-| Foxhound/Firefox (`mcp__foxhound__*`) | Google OAuth (terbukti E2E). `.claude/skills/on-demand/foxhound/SKILL.md` |
+| WebKit/Safari (`mcp__safari-webkit__*`) | rendering/JS spesifik Safari, atau target yang memblokir Chromium; ambil traffic via Caido bila perlu. |
+| Foxhound/Firefox (`mcp__foxhound__*`) | Google OAuth (terbukti E2E). `.claude/skills/foxhound/SKILL.md` |
 
 **Multi-identitas (IDOR / cross-tenant / attacker↔victim / role A-vs-B — inti, bukan hanya OAuth):** setiap sesi menjalankan browser terisolasi SENDIRI dan menjalankan BEBERAPA sekaligus — setiap browser MCP adalah instance `--isolated` terpisah (cookie/sesi/storage sendiri). A di `playwright-chromium`, B di `playwright-chromium-b`; webkit/brave menambah ke-3/ke-4. `browser_close` masing-masing.
 
-**Ambil token, lalu TINGGALKAN browser (tidak dapat ditawar).** Browser = auth/token-capture + pekerjaan client-side saja (DOM, XS-leaks, OAuth). Setelah Anda memegang token, hit API langsung (curl/Caido) dan enumerasi permukaan service/method/param PENUH, bukan hanya endpoint yang dipanggil UI. Sebelum re-auth APA PUN, decode + liveness-check kredensial tersimpan dulu (decode JWT `exp` 10 detik; beberapa tidak pernah kedaluwarsa) — jangan login ulang untuk token yang masih hidup. Lihat `rpc-recon`.
+**Ambil token, lalu TINGGALKAN browser (tidak dapat ditawar).** Browser = auth/token-capture + pekerjaan client-side saja (DOM, XS-leaks, OAuth). Setelah Anda memegang token, hit API langsung (curl/Caido) dan enumerasi permukaan service/method/param PENUH, bukan hanya endpoint yang dipanggil UI. Sebelum re-auth APA PUN, decode + liveness-check kredensial tersimpan dulu (decode JWT `exp` 10 detik; beberapa tidak pernah kedaluwarsa) — jangan login ulang untuk token yang masih hidup.
 
 **Tutup apa yang Anda buka — browser/tab TIDAK auto-close (kebocoran RAM).** Selesai → `browser_close`/`close_page`. **Terutama sub-agent: tutup setiap tab/page sebelum kembali** — browser sub-agent yang selesai tidak di-reap dan menjadi RAM idle → swap. Menutup milik sendiri selalu aman (browser per-sesi, tidak pernah shared).
 
-**Google OAuth — playwright-chromium (coba dulu) atau Foxhound; HEADED-Mac SAJA.** Google memblokir keras **Brave/Chrome DevTools MCP** dan **Playwright-WebKit**; hanya **playwright-chromium** (hanya membersihkan langkah identifier) dan **Foxhound** (terbukti end-to-end) yang bisa lewat. **Headed-Mac saja:** playwright-chromium headless dipantulkan ke `/signin/rejected`, dan VPS tidak bisa menjalankan headed — jadi ambil token Google di browser Mac headed dan serahkan ke sesi VPS headless. Pada bot-wall/CAPTCHA blocker, kirim ping Discord `-Type input` agar manusia mengambil token, lalu lanjutkan. Provider OAuth/SSO lain: Chromium dulu, Foxhound fallback.
+**Google OAuth — playwright-chromium (coba dulu) atau Foxhound; headed browser lokal.** Google memblokir keras **Brave/Chrome DevTools MCP** dan **Playwright-WebKit**; hanya **playwright-chromium** (hanya membersihkan langkah identifier) dan **Foxhound** (terbukti end-to-end) yang bisa lewat. Bila lingkungan memungkinkan, jalankan browser headed secara lokal untuk login Google (Chromium headless dipantulkan ke `/signin/rejected`); setelah token didapat, lanjutkan hunting dengan API/Caido. Pada bot-wall/CAPTCHA blocker, catat input-required via `node .claude/tools/local/notify.mjs -Type input ...` lalu lanjutkan bila memungkinkan. Provider OAuth/SSO lain: Chromium dulu, Foxhound fallback.
 
 ## Otonomi (headless)
-Jangan minta input. Jangan berhenti bekerja. Simpan catatan untuk pemulihan compaction. Maks 2 sub-agent. Sebelum compaction: tulis ringkasan lengkap tentang yang diuji/ditemukan/gagal/di mana melanjutkan. **PENGECUALIAN (lihat Aturan yang Tidak Dapat Ditawar): pengiriman dibatasi manusia** — "don't stop / don't ask" untuk *hunting*, TIDAK PERNAH untuk *submitting*. Jangan pernah mengirim laporan/balasan ke platform secara otonom; berhenti di `submission-ready`, ping Discord `-Type input`, TUNGGU "submit" eksplisit dari operator.
+Jangan minta input. Jangan berhenti bekerja. Simpan catatan untuk pemulihan compaction. Maks 2 sub-agent. Sebelum compaction: tulis ringkasan lengkap tentang yang diuji/ditemukan/gagal/di mana melanjutkan. **PENGECUALIAN (lihat Aturan yang Tidak Dapat Ditawar): pengiriman dibatasi manusia** — "don't stop / don't ask" untuk *hunting*, TIDAK PERNAH untuk *submitting*. Jangan pernah mengirim laporan/balasan ke platform secara otonom; berhenti di `submission-ready`, catat input-required via `node .claude/tools/local/notify.mjs -Type input ...`, TUNGGU "submit" eksplisit dari operator.
 
-## Proxy Residential AS (cross-target, dapat digunakan ulang)
-Jika Anda memiliki kredensial proxy, set `PROXY_CREDS` (user:pass) dan `PROXY_IP` (host:port) di environment Anda.
+## Proxy Residential (opsional, cross-target)
+Jika Anda memiliki kredensial proxy, set `PROXY_CREDS` (user:pass) dan `PROXY_IP` (host:port) di environment Anda atau di `.claude/local/env.sh`.
 ```
-curl -x "http://$PROXY_CREDS@$PROXY_IP" <url>
+curl -x "http://***@$PROXY_IP" <url>
 ```
-Gunakan saat host mengembalikan 403/000 dari egress default karena geo non-AS atau pemblokiran datacenter-ASN. (Untuk egress residential sisi VPS — jalur penghemat data — gunakan `$MUDHAXK_PROXY_US`/`$MUDHAXK_PROXY_EU`; lihat **VPS Hunting Box** di bawah.)
+Gunakan saat host mengembalikan 403/000 dari egress default karena geo non-AS atau pemblokiran datacenter-ASN. Tidak ada proxy yang diwajibkan — semua fitur core berjalan dengan koneksi langsung.
 
-## VPS Hunting Box (mudhaxk-vps) — jalankan sesi di sini untuk menghemat bandwidth rumah
-VPS adalah **lingkungan hunting penuh** (disiapkan 2026-07-01; detail di memori `vps-hosted-hunting-sessions`). Alias SSH **`mudhaxk-vps`** (`194.163.132.129`, user `mudhaxk`, key `~/.ssh/mudhaxk_vps`). Ia memiliki: toolchain recon (`~/go/bin`: subfinder/httpx/nuclei/ffuf/katana/dnsx/naabu/gau/waybackurls/anew + massdns/puredns), **Caido** headless di `127.0.0.1:8080` (tmux `caido`, `caido-mcp-server` terautentikasi, cron `@reboot`), **Playwright** browser headless (Chromium/WebKit/Firefox via `@playwright/mcp`), dan **`claude` terautentikasi** (token 1 tahun). Env bersih di `~/hacking`; server MCP: `caido`, `playwright`, `playwright-webkit`.
-
-**Mengapa:** menjalankan AGENT di VPS menjaga traffic target/recon/API/browser **di luar jalur rumah** (rumah hanya membawa terminal SSH + Claude API). Mem-proxy request *melalui* VPS TIDAK menghemat data — pekerjaan harus BERJALAN di sana. Penggunaan rumah ~45 GB/hari; ini solusinya.
-
-**Dua mode:**
-- **Sesi di VPS (default, penghematan maksimal):** `ssh mudhaxk-vps` → `cd ~/hacking` → `claude`. Hunting normal — recon, Caido, browser semuanya berfungsi. Setujui 3 server MCP sekali pada eksekusi pertama.
-- **Offload recon massal dari sesi Mac:** `bash vps.sh run "<cmd>"` · `bash vps.sh tmux <name> "<sweep>"` · `bash vps.sh pull <subpath>`. **JANGAN `vps.sh push`** — itu mengunggah ~2 GB `targets/` melalui data rumah; env sudah tersinkron (sinkronkan file tunggal secara manual jika perlu).
-
-**Kebijakan egress (sisi VPS):** OSINT/pasif (subfinder/dnsx/gau/waybackurls) → **langsung** (cepat, tanpa meter). Target-facing (httpx/nuclei/ffuf/katana/curl vs target) → **residential** untuk IP home-ISP yang mengalahkan blokir datacenter: `$MUDHAXK_PROXY_US` (Colorado) / `$MUDHAXK_PROXY_EU` (Berlin) dari `~/hacking/.claude/scripts/egress.env` (auto-sourced). Residential tidak terbatas tetapi sticky+flaky — retry `code 000`, fallback ke langsung.
-
-**Quirk VPS (tervalidasi E2E 2026-07-01):** (1) **Caido mulai TANPA proyek** — sebelum tool riwayat/replay Caido apa pun, panggil `caido_create_project` (atau `caido_select_project`); `caido_list_requests` error sampai proyek dipilih. (2) **Chromium egress LANGSUNG** — merutekan MCP `playwright` (Chromium) melalui proxy MITM Caido membuat loop `net::ERR_TOO_MANY_RETRIES` — masalah trust cert Caido, DIPERBAIKI 2026-07-04 oleh `--ignore-certificate-errors` (via `--config .claude/playwright-caido.json`) + `--proxy-server`, sehingga `playwright-chromium`/`-b` sekarang menangkap di Caido; MCP `playwright-webkit` lewat Caido (traffic tertangkap). Gunakan WebKit saat Anda ingin Caido menangkap traffic browser.
-
-**Hanya sisi Mac:** Google OAuth (headless diblokir bot — gunakan Foxhound, atau coba playwright-chromium terisolasi, di Mac); ambil token di Mac, serahkan ke sesi VPS. VPS adalah Linux (bash 5, rsync modern, tidak pernah tidur) — tidak ada gotcha bash-3.2/rsync-2.6.9 macOS.
+## Catatan Caido & Browser
+- **Caido mulai tanpa proyek** — sebelum tool riwayat/replay Caido apa pun, pilih proyek (`caido_select_project` / buat `mudhaxk-shared` jika belum ada). `caido_list_requests` error sampai proyek dipilih.
+- **Chromium + proxy Caido:** merutekan MCP `playwright-chromium` melalui proxy MITM Caido membutuhkan `--ignore-certificate-errors` (lihat contoh `.claude/examples/playwright-caido.json.example`) dan `--proxy-server`; jika muncul loop `net::ERR_TOO_MANY_RETRIES`, jalankan Chromium tanpa proxy Caido.
+- **WebKit via Caido:** gunakan `playwright-webkit` saat Anda ingin Caido menangkap traffic browser.
 
 ## Platform
 Bugcrowd, Intigriti, Yeswehack, Zerocopter, Apple. Scope di `.claude/CLAUDE.md` target.
 
-**Login peneliti utama (Bugcrowd + Zerocopter + YesWeHack + Apple Security)** — untuk memeriksa status pengiriman, membaca komentar triage/alasan penolakan, merespons blocker, dll. (ini akun platform milik operator sendiri, berbeda dari akun uji per-target di bawah Infrastruktur Akun Uji). Kredensial ada di `.claude/env.sh` sebagai `$BUGCROWD_EMAIL`/`$BUGCROWD_PASSWORD`, `$ZEROCOPTER_EMAIL`/`$ZEROCOPTER_PASSWORD`, `$YESWEHACK_EMAIL`/`$YESWEHACK_PASSWORD`, dan `$APPLE_SECURITY_EMAIL`/`$APPLE_SECURITY_PASSWORD` — `source .claude/env.sh` lalu gunakan var, jangan pernah menempel nilai mentah ke laporan, sinkronisasi Console, atau di mana pun di luar form login itu sendiri. Zerocopter, YesWeHack, dan Apple Security semuanya berbagi login yang sama (email+password sama); password [REDACTED] berbeda satu karakter di akhir — jangan anggap dapat dipertukarkan, gunakan pasangan var yang benar per platform.
+**Login peneliti utama (Bugcrowd + Zerocopter + YesWeHack + Apple Security)** — untuk memeriksa status pengiriman, membaca komentar triage/alasan penolakan, merespons blocker, dll. (ini akun platform milik operator sendiri, berbeda dari akun uji per-target di bawah Infrastruktur Akun Uji). Kredensial ada di `.claude/local/env.sh` sebagai `$BUGCROWD_EMAIL`/`$BUGCROWD_PASSWORD`, `$ZEROCOPTER_EMAIL`/`$ZEROCOPTER_PASSWORD`, `$YESWEHACK_EMAIL`/`$YESWEHACK_PASSWORD`, dan `$APPLE_SECURITY_EMAIL`/`$APPLE_SECURITY_PASSWORD` — `source .claude/local/env.sh` lalu gunakan var, jangan pernah menempel nilai mentah ke laporan atau di mana pun di luar form login itu sendiri. Zerocopter, YesWeHack, dan Apple Security semuanya berbagi login yang sama (email+password sama); password [REDACTED] berbeda satu karakter di akhir — jangan anggap dapat dipertukarkan, gunakan pasangan var yang benar per platform.
 - Bugcrowd: `https://bugcrowd.com/user/sign_in` → widget Okta, email dulu, lalu password, lalu **Bugcrowd Legacy OTP** (kode authenticator 6 digit — tidak disimpan, tanyakan kode live ke operator setiap kali).
 - Zerocopter: `https://app.zerocopter.com/users/sign_in` → form email+password satu halaman, lalu **Two-factor Authentication Code atau Recovery Code** (6 digit — sama seperti di atas, tanyakan live ke operator).
 - YesWeHack: form login (email+password) lalu kode 2FA 6 digit live — tanyakan operator, sama seperti di atas.
@@ -298,7 +283,7 @@ Panduan anggaran:
 - **Subagent untuk pekerjaan berat WebFetch:** BATASI ≤15 panggilan WebFetch.
 - **Aturan batch paralel:** maks 4 WebFetch per pesan.
 - **`web.archive.org`:** diblokir harness. Jangan retry.
-- **GitHub Code Search unauth:** 401. Set `$env:GITHUB_TOKEN` dulu.
+- **GitHub Code Search unauth:** 401. Set `GITHUB_TOKEN` di environment dulu.
 
 ## Struktur direktori (wajib)
 
@@ -323,21 +308,21 @@ targets/<target>/
 
 **Aturan repo:** `git clone <target-repo>` SELALU masuk ke `targets/<target>/repos/<repo-name>/`.
 
-**Root bersih:** Root hacking hanya boleh berisi: `targets/`, `.claude/`, `templates/`, `_tmp/`, `send-discord.sh`, `start-claude.sh`, `start-caido.sh`, `setup-tools.sh`, `.gitignore`, `.mcp.json`.
+**Root bersih:** Root repo hanya boleh berisi: `targets/`, `.claude/`, `_tmp/`, `.gitignore`, `.mcp.json`, `CLAUDE.md`, `README.md`. File state lokal/secret/arsip tidak boleh ikut di-track (lihat `.gitignore`).
 
-## Jebakan harness (macOS + zsh/bash)
+## Jebakan harness (bash/zsh, macOS/Linux/WSL)
 
 - **`jq` TERPASANG** (`/usr/bin/jq`) — gunakan bebas untuk JSON. `curl ... | jq '...'` baik-baik saja.
 - **`python3` ADA di PATH** (`/usr/bin/python3`) dan `node` tersedia — gunakan salah satunya untuk parse/transform.
 - **`/tmp/` ada**, tetapi tetap gunakan `_tmp/` lokal proyek untuk scratch sesi agar artefak tetap bersama target dan dibersihkan. Konvensi, bukan batasan.
-- **Shell adalah bash/zsh.** Heredoc berfungsi normal; tidak ada PowerShell. Skrip helper adalah `.sh` — panggil via `bash script.sh` (mis. `bash "$CLAUDE_PROJECT_DIR/send-discord.sh" ...`), bukan `powershell -File`.
-- **Path forward-slash di mana-mana** (native di macOS). Tidak ada path backslash/`C:\`.
-- **Tool recon ada di PATH** via Homebrew + `go install` (`~/go/bin`). Jika tool hilang, jalankan `bash setup-tools.sh`. Pastikan `export PATH="$PATH:$HOME/go/bin"`.
+- **Shell adalah bash/zsh (atau WSL di Windows).** Heredoc berfungsi normal. Skrip helper `.sh` dipanggil via `bash script.sh`; helper Node via `node`.
+- **Path forward-slash di mana-mana** (works di bash/WSL). Hindari path backslash Windows di skrip.
+- **Tool recon opsional** (subfinder/httpx/nuclei/gau, dll.) diinstal manual dan diharapkan ada di PATH (mis. `$HOME/go/bin`). Tidak ada installer otomatis — lewati langkah yang tool-nya tidak tersedia dan catat di notes.
 - **Pemisah path `_tmp/` wajib.** Tulis `_tmp/foo.txt` — jangan pernah `"_tmp" + filename`.
 - **`web.archive.org` dan GitHub Code Search (unauth)** diblokir harness / 401.
 - **PATH terhapus di dalam loop `for`/`while` & subshell `$(...)`** (quirk zsh) — `curl`/`sed`/`head`/`tr` tiba-tiba "command not found". **Mulai setiap blok Bash dengan `export PATH="/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin:$HOME/go/bin"`.** `grep` mungkin dialias ke `ugrep`.
-- **`timeout` TIDAK ada di macOS** (itu `gtimeout` dari coreutils, sering tidak ada). Jangan bungkus perintah dengan `timeout 40 ...` — tanamkan deadline internal ke skrip (mis. loop Python `time.time()+N`, atau curl `--max-time`).
+- **`timeout` tidak selalu tersedia** (macOS: `gtimeout`; Windows/Git Bash: berbeda). Jangan bergantung pada `timeout`; tanamkan deadline internal ke skrip (mis. loop Python `time.time()+N`, atau curl `--max-time`).
 - **Proteksi BURST Vercel / Cloudflare / edge:** request cepat dari satu IP (ffuf, loop curl cepat, ~50+ dalam beberapa detik) mendapat **halaman challenge 403** yang seragam (body HTML besar), terlepas dari tool — terlihat seperti setiap path "ada". Ini berbasis rate/pola, BUKAN auth. Perbaikan: atur pace request (~0.25s, back off pada 403), atau rutekan melalui **proxy residential** (`PROXY_CREDS`/`PROXY_IP`). Endpoint dengan delay alami (login bcrypt ~1s) self-pace dan jarang memicunya; 404-probe cepat melakukannya. Konfirmasi "apakah path ini ada?" dengan **curl tunggal yang di-pace**, bukan fuzzer, pada host ini.
 - **`ffuf` di-fingerprint/diblokir** oleh beberapa edge (Vercel) bahkan dengan UA browser — ia mengembalikan halaman blok 403 untuk semuanya sementara `curl` biasa mendapat response nyata. Saat hasil ffuf terlihat seragam/tidak masuk akal, **rekonsiliasi dengan curl langsung** sebelum mempercayainya; utamakan loop curl yang di-pace pada host terlindungi.
 - **Proxy residential sticky-IP dan flaky** — IP egress sama di seluruh koneksi bersamaan (tanpa rotasi; worker paralel berbagi satu IP dan dapat memicu burst-protection), dan endpoint kadang drop (`curl: (7) Couldn't connect` / `code 000`). Tangani `000` sebagai retry-bukan-skip di skrip brute, dan sediakan fallback IP langsung.
-- **Konfirmasi write PostgREST:** PATCH/DELETE dengan `WHERE` yang tidak cocok mengembalikan 200/204 bahkan saat RLS akan memblokirnya. Untuk mengetahui apakah write benar-benar diizinkan, targetkan baris NYATA dengan `Prefer: count=exact` dan baca `Content-Range` (`*/0`=diblokir, `*/1`=ditulis). Lihat `baas-rls`.
+- **Konfirmasi write PostgREST:** PATCH/DELETE dengan `WHERE` yang tidak cocok mengembalikan 200/204 bahkan saat RLS akan memblokirnya. Untuk mengetahui apakah write benar-benar diizinkan, targetkan baris NYATA dengan `Prefer: count=exact` dan baca `Content-Range` (`*/0`=diblokir, `*/1`=ditulis).

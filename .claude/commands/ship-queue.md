@@ -96,7 +96,7 @@ Untuk setiap laporan yang dipilih:
 | <date> | <report-id> — <title> | <severity> | Awaiting triage | — |
 ```
 - Jika ada Caido finding untuk PoC ini (periksa `mcp__caido__caido_list_findings` untuk judul yang cocok), perbarui deskripsinya dengan report-id.
-- Kirim ping Discord `-Type session -Target <target> -Message "Submitted: <report-id> — <title> (<severity>) → <platform>"`.
+- Kirim notifikasi lokal (notify.mjs) `-Type session -Target <target> -Message "Submitted: <report-id> — <title> (<severity>) → <platform>"`.
 
 6. **Pada `skip` atau `failed`:** biarkan file di tempatnya. Tambahkan catatan satu baris ke file: `<!-- ship-queue YYYY-MM-DD: skipped because: <reason from user> -->`.
 
@@ -115,7 +115,7 @@ Total est. value submitted: $X-$Y
 Remaining unsubmitted: N (run /ship-queue again to continue)
 ```
 
-Kirim satu ping Discord final `-Type session` dengan ringkasan ini.
+Kirim satu notifikasi lokal (notify.mjs) final `-Type session` dengan ringkasan ini.
 
 ## Catatan
 

@@ -8,7 +8,7 @@ Jalankan validasi pra-pengiriman penuh pada `$ARGUMENTS`.
 ## Langkah
 1. Muat finding dari `findings/` — gunakan slug atau nama file untuk menemukannya.
 2. Muat primitive apa pun yang direferensikan dari `primitives/`.
-3. Jalankan pemeriksaan `13-validator.md`: skoring false positive, pemeriksaan keyakinan, akurasi severity, kualitas laporan.
+3. Jalankan pemeriksaan `validator/SKILL.md`: skoring false positive, pemeriksaan keyakinan, akurasi severity, kualitas laporan.
 4. Jalankan pemeriksaan skill `triager`: pola N/A platform, risiko reputasi akun, gerbang kualitas laporan.
 5. **Jalankan pemeriksaan realisme interaksi pengguna** (per aturan tidak dapat ditawar CLAUDE.md + `/hunt` Step 6.5):
 - Enumerasi setiap tindakan korban yang dibutuhkan

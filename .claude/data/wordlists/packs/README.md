@@ -2,7 +2,7 @@
 
 This directory contains locale- or technology-specific datasets. They are not loaded by the framework by default. Use a pack only when it is relevant to an authorized target and the applicable program rules permit that testing.
 
-- `jitsi/`: Jitsi-focused content paths.
-- `nl-tenants/`: Netherlands-specific organization and tenant names.
+- `jitsi/`: Jitsi-focused content paths (`jitsi-focused.txt`).
+- `nl-tenants/`: Netherlands-specific organization and tenant names (care orgs, childcare, municipalities, wikitext source, and its README).
 
-The four 51-byte category JSON files were checked as valid JSON objects with two entries each; they are not empty files. They are byte-identical placeholders and are excluded from the optional dataset in favor of the populated category lists.
+The four 51-byte category JSON placeholders were removed from the dataset; only populated lists are kept.

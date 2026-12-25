@@ -65,7 +65,7 @@ Jika failure-patterns.md ada: endpoint apa pun yang cocok dengan pola mati → s
 - Token di body → uji replay, kedaluwarsa, penggunaan ulang lintas akun
 
 ### Dimensi 5 — Tech Stack
-- JWT → serangan JWT di skill privesc
+- JWT → serangan JWT (alg/none, claim tampering)
 - GraphQL → introspection, batching
 - Content-Type: xml → XXE
 - Param URL/webhook → SSRF
@@ -93,11 +93,11 @@ Keputusan:
 ## Pemetaan Skill
 | Sinyal | Muat Skill Ini |
 |--------|-----------------|
-| ID user/org/team yang dapat ditukar | idor-sweep, ato-chains |
-| Token JWT Bearer | privesc, auth-sweep |
-| OTP/token di body | auth-sweep, race-conditions |
-| Alur multi-langkah / state | auth-sweep, state-corruption |
-| Field mass assignment | privesc |
+| ID user/org/team yang dapat ditukar | uji IDOR manual (lihat `recon`) |
+| Token JWT Bearer | uji manipulasi JWT manual |
+| OTP/token di body | uji replay/race OTP (lihat `email-inbox`) |
+| Alur multi-langkah / state | uji state corruption manual |
+| Field mass assignment | uji mass assignment manual |
 | Body XML/SOAP | xxe |
 | Upload file / multipart | file-upload |
 | GraphQL | graphql-recon |
@@ -105,7 +105,7 @@ Keputusan:
 | Param template terefleksi | ssti |
 | Param redirect/next/url | open-redirect |
 | WebSocket | websocket |
-| Finansial/kupon | business-logic, race-conditions |
+| Finansial/kupon | uji business-logic/race manual |
 | Asersi SAML | saml-sso |
 
 ---
@@ -138,7 +138,7 @@ Save this request as request.txt then run in PowerShell:
 claude -p "PROMPT_BELOW" --dangerously-skip-permissions
 
 PROMPT_BELOW:
-Load skills: Read .claude/skills/on-demand/[skill1]/SKILL.md and Read .claude/skills/on-demand/[skill2]/SKILL.md
+Load skills: Read .claude/skills/[skill1]/SKILL.md and Read .claude/skills/[skill2]/SKILL.md
 
 Target: [host]
 Endpoint: [METHOD] [path]

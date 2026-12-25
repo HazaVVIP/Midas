@@ -23,7 +23,7 @@ Jika URL cocok `yeswehack.com/programs/<slug>` ATAU argumennya `ywh:<slug>`:
 Untuk URL non-YWH, atau jika Langkah -1a gagal:
 1. Coba `WebFetch <URL>` untuk mengekstrak scope. Banyak halaman program merender scope-nya di HTML bahkan tanpa autentikasi.
 2. Jika fetch mengembalikan login wall / halaman consent (program privat Bugcrowd, login wall YWH): **JANGAN scaffold CLAUDE.md kosong.** Sebaliknya:
-- Kirim ping input Discord yang meminta brief yang ditempel: `send-discord.sh -Type input -Reason "Program scope behind login wall — paste the full brief and re-run /import-program"`
+- Catat input-required (`notify.mjs -Type input`) yang meminta brief yang ditempel: `node .claude/tools/local/notify.mjs -Type input -Reason "Program scope behind login wall — paste the full brief and re-run /import-program"`
 - Berhenti di sini.
 3. **JANGAN PERNAH membiarkan bagian In-Scope Assets kosong.** Scope kosong = target yang nanti dilewati recon (ini terjadi pada apple/CLAUDE.md). Jika Anda tidak dapat menentukan scope, batalkan import.
 

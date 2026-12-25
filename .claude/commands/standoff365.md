@@ -40,12 +40,12 @@ mcp__foxhound__fill_form → tab_id, fields: [
 ... (adapt to actual form fields found on page)
 ]
 ```
-- Jika CAPTCHA muncul → kirim ping input Discord dengan screenshot. Pengguna menyelesaikan CAPTCHA secara manual.
+- Jika CAPTCHA muncul → catat input-required (`notify.mjs -Type input`) dengan screenshot. Pengguna menyelesaikan CAPTCHA secara manual.
 - Jika verifikasi telepon diperlukan → tandai untuk pengguna. Platform Rusia terkadang memerlukan verifikasi SMS.
 
 ### Step 4 — Verifikasi email
 ```
-Read .claude/skills/on-demand/email-inbox/SKILL.md
+Read .claude/skills/email-inbox/SKILL.md
 → Poll inbox for verification email to [REDACTED-TEST-EMAIL]
 → Extract verification link
 → mcp__foxhound__navigate → verification link
@@ -356,7 +356,7 @@ To import: /standoff365 import <slug>
 
 6. Setelah scaffold selesai:
 ```powershell
-bash "$CLAUDE_PROJECT_DIR/send-discord.sh" \
+node "$CLAUDE_PROJECT_DIR/.claude/tools/local/notify.mjs" \
 -Type notification -Target "<slug>" \
 -Message "Imported Standoff 365 program: <name> | Max: ₽<maxReward> (~$<usd>) | <scopeCount> assets | ⚠ RUB payouts, Russian-language"
 ```

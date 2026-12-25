@@ -21,9 +21,7 @@ Juga terima override bahasa alami dalam turn percakapan yang sama ("I got permis
 
 ---
 
-Muat skill CVE Hunter: `Read .claude/skills/on-demand/cve-hunter/SKILL.md`
-
-Jalankan blok penyiapan environment (auto-install tool yang hilang (setup-tools.sh) — tanpa bertanya).
+Pastikan tool yang dibutuhkan (nuclei/nmap/curl/jq) tersedia; instal manual bila belum ada (tidak ada installer otomatis di repo).
 
 Lalu rutekan $ARGUMENTS:
 
@@ -32,11 +30,10 @@ Lalu rutekan $ARGUMENTS:
 ## Routing
 
 **`all`** (mis. `/cve all`, `/cve all force`) → Scan massal eksplisit semua target.
-Muat `references/bulk-scan.md`. Scan setiap target di `cve-records/` dan `targets/*/cve-records/`.
-Cetak antrean, scan secara otonom, hasilkan laporan gabungan, kirim ringkasan Discord.
+Ulangi alur scan CVE standar untuk setiap target di `cve-records/` dan `targets/*/cve-records/` (lihat Phase 1-7 di bawah).
+Cetak antrean, scan secara otonom, hasilkan laporan gabungan, kirim ringkasan via notify.mjs.
 Jika `force` juga ada → `SCAN_AUTHORIZED=true` berlaku global: propagasikan ke setiap
-scan target individual (bulk-scan.md Step 3 akan menandai otorisasi di CLAUDE.md setiap target
-sebelum scanning). Tidak ada pembatasan pasif-saja tingkat target yang berlaku.
+scan target individual (tandai otorisasi di CLAUDE.md setiap target sebelum scanning). Tidak ada pembatasan pasif-saja tingkat target yang berlaku.
 
 **Tanpa argumen** → Auto-deteksi target sesi saat ini dulu. Jalankan blok bash ini:
 
@@ -73,11 +70,11 @@ Dengan cara ini `/cve` dalam sesi hunting aktif otomatis memindai target apa pun
 **URL atau domain target** (mis. `/cve target.com`, `/cve https://api.target.com`, `/cve randstad`)
 → Jalankan Phase 1-7 penuh pada target tunggal itu.
 → Jika nama pendek diberikan (mis. `randstad`), cari direktori yang cocok di bawah `targets/` dan baca CLAUDE.md-nya untuk menyelesaikan domain. Error jika tidak ada yang cocok.
-→ Deteksi konteks program BB. Perbarui atau buat file record. Kirim ping Discord untuk CVSS ≥ 7.0 atau PoC terkonfirmasi.
+→ Deteksi konteks program BB. Perbarui atau buat file record. Kirim notifikasi lokal (notify.mjs) untuk CVSS ≥ 7.0 atau PoC terkonfirmasi.
 
 **CVE ID** (mis. `/cve CVE-2026-42945`)
 → Mode triage CVE tunggal.
-→ Muat `references/cve-triage.md`. Verifikasi terhadap NVD API. Cek KEV. Cari status exploit.
+→ Verifikasi terhadap NVD API. Cek KEV. Cari status exploit.
 → Auto-periksa apakah ada target terdaftar yang menjalankan tech + versi yang terdampak.
 → Hasilkan brief triage.
 
@@ -109,7 +106,7 @@ Targets never scanned: 1
 
 ## Aturan Otonomi
 
-Scan tanpa meminta izin. Install tool yang hilang secara otomatis (via setup-tools.sh). Jalankan nuclei dan uji PoC non-destruktif tanpa konfirmasi. Hanya berhenti ketika:
+Scan tanpa meminta izin. Instal tool yang hilang secara manual bila diperlukan. Jalankan nuclei dan uji PoC non-destruktif tanpa konfirmasi. Hanya berhenti ketika:
 - Target benar-benar tidak dapat dijangkau (lewati, lanjut dengan sisanya)
 - Exploit membutuhkan auth interaktif yang skill tidak miliki (dokumentasikan dan lanjut)
 - Lebih dari 10 target dalam scan massal DAN 3 pertama memakan >5 menit masing-masing (cetak progres, lanjut)
@@ -130,6 +127,6 @@ Otorisasi pengguna dalam percakapan selalu mengalahkan pembatasan CLAUDE.md. Jan
 1. File record diperbarui di `cve-records/` atau `targets/[program]/cve-records/`
 2. Brief triage dicetak ke percakapan
 3. File bukti di `_tmp/poc-evidence-[CVE-ID].txt` untuk PoC terkonfirmasi
-4. Ping Discord untuk CVSS ≥ 7.0 atau KEV atau PoC terkonfirmasi (Phase 7C dari SKILL.md)
+4. Kirim notifikasi (notify.mjs) untuk CVSS ≥ 7.0 atau KEV atau PoC terkonfirmasi (Phase 7C dari SKILL.md)
 5. Caido finding untuk CVE terkonfirmasi pada target BB (Phase 7B dari SKILL.md)
 6. Tindakan berikutnya yang direkomendasikan sebagai baris terakhir: `Next step: [specific action]`

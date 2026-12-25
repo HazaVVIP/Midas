@@ -328,7 +328,7 @@ To import: /ywh import <slug>
 
 4. Setelah scaffold selesai:
 ```powershell
-bash "$CLAUDE_PROJECT_DIR/send-discord.sh" \
+node "$CLAUDE_PROJECT_DIR/.claude/tools/local/notify.mjs" \
 -Type notification -Target "<slug>" \
 -Message "Imported YWH program: <title> | Max: €<maxReward> | <scopeCount> assets | /ywh import"
 ```

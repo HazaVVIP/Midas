@@ -123,7 +123,7 @@ Tambahkan satu baris ke file primitive sumber:
 
 Ini membuat referensi balik agar pembaca primitive di masa depan tahu bahwa ini telah digeneralisasi.
 
-## Step 8 — Konfirmasi + Discord
+## Step 8 — Konfirmasi 
 
 Cetak:
 ```
@@ -132,9 +132,9 @@ Source: <primitive-path>
 Index updated.
 ```
 
-Ping Discord opsional (hanya jika pengguna mengetik `ping`):
+Notifikasi (`notify.mjs`) opsional (hanya jika pengguna mengetik `ping`):
 ```
-send-discord.sh -Type notification -Target library -Message "New technique logged: T-<CLASS>-<NNN> — <name>"
+node .claude/tools/local/notify.mjs -Type notification -Target library -Message "New technique logged: T-<CLASS>-<NNN> — <name>"
 ```
 
 ## Catatan

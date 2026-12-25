@@ -3,7 +3,7 @@ description: Jalankan sesi dorking terstruktur terhadap target — Yandex-first,
 argument-hint: "[target slug or domain] [optional: focus area — subdomains|files|admin|credentials|api|errors|all]"
 ---
 
-Muat skill dork: `Read .claude/skills/on-demand/dork/SKILL.md`
+Muat skill dork: `Read .claude/skills/dork/SKILL.md`
 
 Lalu jalankan sesi dorking penuh terhadap: `$ARGUMENTS`
 
@@ -78,10 +78,10 @@ Jika fokus = `all` → jalankan semua fase
 ## Skoring Per Hit
 Terapkan skoring sinyal dari CLAUDE.md ke setiap hit:
 - Directory listing terekspos → 80%+ → leads/
-- File .env atau config dengan key nyata → 95%+ → findings/ segera + Discord
+- File .env atau config dengan key nyata → 95%+ → findings/ segera 
 - Subdomain baru (tidak di dokumen scope) → 60% → leads/ + tambahkan ke attack surface
 - Panel admin ditemukan, dapat diakses → 75% → leads/ + eskalasi
-- Kredensial di GitHub → 90%+ → findings/ segera + Discord
+- Kredensial di GitHub → 90%+ → findings/ segera 
 
 ## Output
 Setelah semua fase selesai, tulis `targets/[TARGET_SLUG]/notes/dork-[YYYY-MM-DD].md` dengan:
@@ -107,7 +107,7 @@ Setelah semua fase selesai, tulis `targets/[TARGET_SLUG]/notes/dork-[YYYY-MM-DD]
 - [query list — skip these next session]
 ```
 
-Kirim ping Discord jika ada sinyal ≥60% ditemukan:
+Kirim notifikasi lokal (notify.mjs) jika ada sinyal ≥60% ditemukan:
 ```bash
 curl -s -X POST "[REDACTED-WEBHOOK-URL]" \
 -H "Content-Type: application/json" \

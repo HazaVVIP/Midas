@@ -20,5 +20,5 @@ Tindakan:
 Aturan path yang ditegakkan:
 - Semua `git clone` untuk target ini masuk ke `targets/$0/repos/<repo-name>/` — jangan pernah di root hacking.
 - Semua file scratch sesi masuk ke `targets/$0/_tmp/` — bersihkan di akhir sesi.
-- Jangan pernah menulis file target di root hacking (`$CLAUDE_PROJECT_DIR`, yaitu `~/Desktop/MUDHAXK-CLAUDE/hacking/`).
+- Jangan pernah menulis file target di luar `targets/$0/` (root repo = `$CLAUDE_PROJECT_DIR`).
 - Gunakan path relatif forward-slash di semua perintah bash.
