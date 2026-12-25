@@ -5,12 +5,51 @@ description: GUNAKAN SKILL INI kapan pun Anda membutuhkan alamat email nyata yan
 
 # Email Inbox — Akun Uji Terkendali
 
-> **Prasyarat opsional:** integrasi ini memakai `RESEND_API_KEY`, `OOB_BASE_URL`, dan `OOB_DOMAIN` (lihat `.claude/examples/env.sh.example`; simpan di `.claude/local/env.sh`). Tanpa kredensial tersebut, gunakan inbox manual — langkah API/Resend di bawah tidak akan berfungsi.
+## Mode Utama Midas — Gmail IMAP (`manus05120@gmail.com`)
+
+Inbox utama Midas adalah **`manus05120@gmail.com`**, dibaca langsung via IMAP memakai skrip lokal read-only (tanpa VPS, Resend, atau webhook). Kredensial ada di `.env` root repo (`MIDAS_EMAIL_ADDRESS`, `MIDAS_EMAIL_APP_PASSWORD`, `MIDAS_IMAP_HOST`, `MIDAS_IMAP_PORT`, `MIDAS_IMAP_MAILBOX`) — **jangan pernah print/commit nilai password**.
+
+**Alat:** `python3 .claude/tools/local/gmail-inbox.py` (IMAP read-only: `EXAMINE` + `BODY.PEEK`; tidak menandai email terbaca dan tidak mengirim email).
+
+```bash
+# 1. Verifikasi kredensial / koneksi IMAP
+python3 .claude/tools/local/gmail-inbox.py check
+
+# 2. Daftar email masuk untuk role tertentu (plus-tag)
+python3 .claude/tools/local/gmail-inbox.py list --to manus05120+attacker@gmail.com --since 15m --limit 5
+
+# 3. Tunggu email verifikasi baru setelah submit form (paling umum)
+#    Output JSON: subject, from, text, html, links[], otp_candidates[]
+python3 .claude/tools/local/gmail-inbox.py wait \
+  --to manus05120+attacker@gmail.com --timeout 90 --json
+
+# 4. Baca body lengkap berdasarkan UID dari list/wait
+python3 .claude/tools/local/gmail-inbox.py read <uid> --json
+```
+
+**Plus-tagging multi-role (wajib untuk multi-identitas):**
+- `manus05120+attacker@gmail.com`, `manus05120+victim@gmail.com`, `manus05120+org-owner@gmail.com`, dst. — semua masuk ke inbox yang sama; gunakan `--to` untuk memisahkan.
+- Untuk run paralel/race tambahkan tag unik: `manus05120+attacker-race1@gmail.com`.
+
+**Alur mandiri registrasi & verifikasi:**
+1. Isi form registrasi target dengan alamat plus-tag role (mis. `manus05120+attacker@gmail.com`).
+2. Submit, lalu jalankan `wait --to <alamat> --subject "<kunci verifikasi>" --timeout 90 --json` (atau `--since 5m` jika email mungkin sudah tiba sebelum script mulai).
+3. Ambil tautan dari `links[]` atau kode dari `otp_candidates[]` di output JSON.
+4. Buka tautan / masukkan OTP untuk menyelesaikan verifikasi, lalu lanjut login dan tangkap sesi via Caido.
+5. Simpan output `read --json` sebagai bukti pengiriman email (`inbox-delivery-proof.json`) di folder replay/evidence target bila diperlukan.
+
+**Aturan & batas:**
+- Selalu filter (`--to`/`--subject`/`--since`) — jangan membuka/menyalin email pribadi yang tidak terkait pengujian.
+- Read-only: jangan ubah/hapus email; jangan tandai terbaca.
+- Bila email tidak tiba dalam 90 detik: cek `list --since 10m`, cek respons target, retry sekali dengan tag baru; total tunggu ≤ 2 menit lalu tandai unconfirmed.
+- Bila target menolak alamat plus-tag, gunakan `manus05120@gmail.com` tanpa tag.
+
+> **Prasyarat opsional (legacy Resend):** bagian API Resend di bawah memakai `RESEND_API_KEY`, `OOB_BASE_URL`, dan `OOB_DOMAIN` (lihat `.claude/examples/env.sh.example`; simpan di `.claude/local/env.sh`). Tanpa kredensial tersebut, gunakan mode Gmail IMAP di atas — langkah API/Resend di bawah tidak akan berfungsi.
 
 ## Tujuan
-Menyediakan suite lengkap alamat email terkendali yang didukung Resend, dengan webhook live untuk pengiriman real-time. Gunakan ini kapan pun sebuah pengujian membutuhkan inbox nyata — registrasi, OTP, 2FA, konfirmasi perubahan email, reset password, undangan tim, keanggotaan org, dan eskalasi role.
+Menyediakan inbox nyata untuk registrasi, OTP, 2FA, konfirmasi perubahan email, reset password, undangan tim, keanggotaan org, dan eskalasi role. Mode utama Midas adalah Gmail IMAP `manus05120@gmail.com` (bagian paling atas); suite alamat `@security.mudhaxkservices.com` + Resend di bawah ini adalah legacy/opsional.
 
-JANGAN gunakan alamat pribadi atau pihak ketiga. Selalu gunakan alamat di bawah agar pengiriman dapat diamati, bertimestamp, dan dapat dibuktikan dalam laporan.
+JANGAN gunakan alamat pribadi pihak ketiga. Gunakan inbox Midas (plus-tag) atau alamat domain uji di bawah agar pengiriman dapat diamati, bertimestamp, dan dapat dibuktikan dalam laporan.
 
 ---
 
