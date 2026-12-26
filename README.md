@@ -37,7 +37,7 @@ Notifications use the local adapter `.claude/tools/local/notify.mjs`. It writes 
 
 ## Optional integrations
 
-- **Caido / browser MCP:** configure and run these tools separately when a workflow needs them (`node .claude/tools/setup-browser.mjs` for Playwright-based MCP servers).
+- **Caido / browser MCP:** provision everything in one shot with `bash .claude/tools/setup-mcp.sh` — links the bundled `caido-mcp-server` (`.claude/tools/bin/`, v4.8.0 MIT), installs Playwright chromium + webkit (with a user-space WebKit lib fallback on non-Ubuntu hosts), `chrome-devtools`, `foxhound-mcp` + Firefox addon + dedicated profile, systemd --user units, and writes `.mcp.json`. Legacy browser-only path: `node .claude/tools/setup-browser.mjs`. Remaining one-time manual steps (Caido OAuth login, `FOXHOUND_SECRET`) are printed at the end.
 - **Resend / OOB callbacks:** optional providers driven by `RESEND_API_KEY`, `OOB_BASE_URL`, and `OOB_DOMAIN`. Without them, use manual inbox/callback flows.
 - **Residential proxies:** optional (`PROXY_CREDS`, `PROXY_IP`). All core flows work on a direct connection.
 - **VPS:** not required. All tools and commands run from the local repository.
@@ -54,11 +54,14 @@ README.md
   skills/<name>/SKILL.md  # all skills (flat layout)
   references/             # skill-library.md, Bugcrowd VRT cache + refresh script
   tools/
-    setup-browser.mjs     # optional Playwright MCP setup
+    setup-mcp.sh          # full MCP provisioning (caido + playwright + chrome-devtools + foxhound)
+    setup-browser.mjs     # optional Playwright MCP setup (browser-only, legacy)
+    bin/                  # bundled caido-mcp-server binary (MIT)
     check-references.mjs  # validates internal path references
     targets/              # local export/import target archive
     local/                # notify.mjs, totp.js
     infra/                # callback-server, ssrf-escalation-server, browser-watchdog
+    exploits/             # CVE exploit tools (nemesiis/ = CVE-2026-142748)
   examples/               # env and config examples
   guides/                 # optional guides
   references/

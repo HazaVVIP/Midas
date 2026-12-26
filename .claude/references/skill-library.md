@@ -18,7 +18,7 @@ Lalu `Read .claude/skills/<name>/SKILL.md`. Selalu muat skill yang relevan SEBEL
 | `attack-surface-expansion` | `.claude/skills/attack-surface-expansion/SKILL.md` | GUNAKAN SKILL INI setiap kali penemuan endpoint yang digerakkan JS telah plateau — yaitu /hunt telah menghasilkan ≥5 hipotesis NEG pada endpoint ha... |
 | `auth-surface-enum` | `.claude/skills/auth-surface-enum/SKILL.md` | GUNAKAN SKILL INI selama recon (Fase 6) pada setiap target. Menambang header respons HTTP (CSP / CORS / X-* / Set-Cookie) dan endpoint OIDC discove... |
 | `autonomous-queue` | `.claude/skills/autonomous-queue/SKILL.md` | Protokol antrean otonom untuk /walkaway dan /hunt — Discovery Harvest, Realism Gate, Time Budget, Stall Watchdog, Auto-Chain, Chain-First, dan Dept... |
-| `browser-setup` | `.claude/skills/browser-setup/SKILL.md` | Penyediaan browser sekali jalan untuk env anggota — instal Playwright (chromium + webkit) dan daftarkan server MCP browser. Jalankan sekali setelah... |
+| `browser-setup` | `.claude/skills/browser-setup/SKILL.md` | Penyediaan browser + MCP sekali jalan untuk env anggota — `bash .claude/tools/setup-mcp.sh` (disarankan): bundel `caido-mcp-server`, engine Playwright chromium+webkit, `chrome-devtools`, foxhound-mcp + addon + profil + unit systemd, dan `.mcp.json`. Jalankan sekali setelah... |
 | `bug-bounty-blueprint` | `.claude/skills/bug-bounty-blueprint/SKILL.md` | GUNAKAN SKILL INI saat memilih prioritas kelas bug, merencanakan dorongan target 1-2 minggu, memutuskan fokus berbobot payout, atau menyelaraskan p... |
 | `caido` | `.claude/skills/caido/SKILL.md` | GUNAKAN SKILL INI setiap kali membuat permintaan HTTP, memutar ulang permintaan, mencegat trafik, atau berinteraksi dengan proxy. Selalu utamakan C... |
 | `callback-server` | `.claude/skills/callback-server/SKILL.md` | GUNAKAN SKILL INI ketika Anda perlu menangkap token OAuth dari korban, menangani callback SSRF buta, atau mengeksfiltrasi data dari XSS buta. Ini m... |
@@ -45,5 +45,6 @@ Lalu `Read .claude/skills/<name>/SKILL.md`. Selalu muat skill yang relevan SEBEL
 | `validator` | `.claude/skills/validator/SKILL.md` | GUNAKAN SKILL INI sebagai langkah review terpisah yang tidak bias sebelum mengirim temuan apa pun. Berperan sebagai opini kedua yang skeptis untuk... |
 
 ### Catatan
-- Modul browser/MCP (bukan folder skill): `mcp__playwright-chromium__*`, `mcp__playwright-chromium-b__*`, `mcp__playwright-webkit__*`, `mcp__caido__*`, `mcp__foxhound__*`, `mcp__chrome-devtools__*`.
+- Modul browser/MCP (bukan folder skill): `mcp__playwright-chromium__*`, `mcp__playwright-chromium-b__*`, `mcp__playwright-webkit__*`, `mcp__caido__*`, `mcp__foxhound__*`, `mcp__chrome-devtools__*` (di Hermes prefix server memakai underscore: `mcp__playwright_chromium__*`, `mcp__chrome_devtools__*`, dst.).
+- Provisioning semua modul MCP di atas: `bash .claude/tools/setup-mcp.sh` (idempoten; binary `caido-mcp-server` dibundel di `.claude/tools/bin/`). Detail: `.claude/skills/browser-setup/SKILL.md`, `.claude/skills/caido/SKILL.md`, `.claude/skills/foxhound/SKILL.md`.
 - Tidak ada skill remote/server MCP skill — hanya yang ada di `.claude/skills/`.

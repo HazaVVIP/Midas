@@ -11,6 +11,13 @@ description: GUNAKAN SKILL INI setiap kali membuat permintaan HTTP, memutar ulan
 - `claude` — Claude Code CLI ✓
 - Proxy Caido mendengarkan di `http://127.0.0.1:8080`
 
+**Di mesin Midas saat ini (Linux, sudah beres):**
+- Binary dibundel di `.claude/tools/bin/caido-mcp-server` (v4.8.0, MIT); `bash .claude/tools/setup-mcp.sh` menautkannya ke `~/.local/bin/caido-mcp-server`.
+- Instance Caido = service systemd user `midas-caido` (`caido-cli --no-open --listen 127.0.0.1:8080 --data-path ~/.local/share/caido-cli-data`).
+- Auth = **akun Caido Cloud (OAuth device flow)**; token tersimpan di `~/.caido-mcp/tokens`, jadi `caido-mcp-server serve` langsung autentik tanpa env token. **Guest mode tidak cukup** — guest tidak bisa membuat/memilih proyek dan proxy mengembalikan 500.
+- Proyek shared `mudhaxk-shared` (id `28d15b80-b3fa-4520-9c3a-8f8141b3e26f`) sudah ada & terpilih.
+- Caido MCP terdaftar di Hermes (`~/.hermes/config.yaml` `mcp_servers.caido`) dan `.mcp.json` (Claude Code, digenerate setup-mcp.sh).
+
 **Instal server MCP (sekali, macOS arm64):**
 ```bash
 # Option A — go install (lands in ~/go/bin; ensure that's on PATH)

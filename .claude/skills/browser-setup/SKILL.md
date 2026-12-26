@@ -9,9 +9,25 @@ description: Penyediaan browser sekali jalan untuk env anggota — instal Playwr
 Skills rail menyertakan **metodologi** browser (foxhound + skill workflow) tetapi tidak menyertakan **engine** browser — Playwright adalah paket npm berat + server MCP, yang sengaja tidak didistribusikan oleh rail. Helper ini menyediakan engine tersebut agar env yang tidak memiliki browser MCP dapat melakukan OAuth capture, auth flow, DOM/postMessage, dan screenshot.
 
 ## Kapan
-Jalankan **sekali per environment**, jika tool browser (`mcp__playwright-chromium__*` / `mcp__playwright-webkit__*`) tidak tersedia atau pekerjaan yang bergantung pada browser tidak dapat meluncurkan browser.
+Jalankan **sekali per environment**, jika tool browser (`mcp__playwright-chromium__*` / `mcp__playwright-webkit__*` / `mcp__chrome-devtools__*` / `mcp__foxhound__*`) atau `mcp__caido__*` tidak tersedia atau pekerjaan yang bergantung pada browser tidak dapat meluncurkan browser.
 
-## Perintah
+## Perintah: provisioning lengkap MCP (disarankan)
+
+```bash
+bash .claude/tools/setup-mcp.sh
+```
+
+Idempoten. Script ini melakukan provisioning penuh — lebih dari `setup-browser.mjs`:
+1. Menautkan binary `caido-mcp-server` yang dibundel di `.claude/tools/bin/caido-mcp-server` (v4.8.0, MIT) ke `~/.local/bin/` (fallback: unduh release upstream).
+2. Menginstal engine **chromium + webkit** via `npx @playwright/mcp install-browser`. Jika host bukan Ubuntu 24.04 (libicu74 / libjpeg.so.8 tidak ada), script mengekstrak deb Ubuntu ke `~/.local/lib/webkit-deps` dan menyalin lib ke bundle `minibrowser-wpe`/`minibrowser-gtk`; `playwright-webkit` dijalankan dengan env `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`.
+3. Menginstal `foxhound-mcp@1.0.4` ke `~/.local/lib/foxhound`, addon XPI ke profil Firefox khusus `~/.foxhound-profile`, menulis `user.js` (autoDisableScopes=0, userContext aktif).
+4. Menulis & enable unit **systemd --user**: `midas-caido` (127.0.0.1:8080), `midas-foxhound-firefox` (headless profil `~/.foxhound-profile`), `midas-foxhound-hub` (ws 9339, butuh `~/.foxhound/foxhound.env`).
+5. Menulis `.mcp.json` (Claude Code) berisi `caido`, `playwright-chromium`, `playwright-chromium-b`, `playwright-webkit`, `chrome-devtools`, `foxhound`. Untuk Hermes, server yang sama didaftarkan di `~/.hermes/config.yaml` (`mcp_servers`).
+
+Sisa manual sekali (dicetak script): login OAuth Caido (`caido-mcp-server login -u http://127.0.0.1:8080` → consent di dashboard.caido.io; guest mode tidak cukup) dan simpan `FOXHOUND_SECRET` dari popup addon ke `~/.foxhound/foxhound.env` (chmod 600) + env MCP.
+
+## Perintah: hanya browser Playwright (legacy)
+
 ```bash
 node .claude/tools/setup-browser.mjs
 ```

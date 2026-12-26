@@ -239,9 +239,13 @@ Skill Caido lengkap + protokol penyimpanan replay: `Read .claude/skills/caido/SK
 | Browser (MCP) | Gunakan untuk |
 |---------------|---------|
 | playwright-chromium — utama (`mcp__playwright-chromium__*`, `-b`) | chrome-for-testing terisolasi; dapat di-proxy Caido. Default untuk OAuth/CAPTCHA, bot-wall, pekerjaan client-side, screenshot. TIDAK diblokir Google. |
-| Brave (`mcp__chrome-devtools__*`) | OAuth/social login non-Google; halaman yang 403/000 ke curl. |
-| WebKit/Safari (`mcp__safari-webkit__*`) | rendering/JS spesifik Safari, atau target yang memblokir Chromium; ambil traffic via Caido bila perlu. |
+| chrome-devtools / Chromium (`mcp__chrome-devtools__*`) | Chrome DevTools Protocol: detail network request, console, Lighthouse, screencast; halaman yang 403/000 ke curl. Jalan di binary Chromium Playwright (`--executablePath`), bukan Brave. |
+| WebKit/Safari (`mcp__playwright-webkit__*`) | rendering/JS spesifik Safari, atau target yang memblokir Chromium; ambil traffic via Caido bila perlu. |
 | Foxhound/Firefox (`mcp__foxhound__*`) | Google OAuth (terbukti E2E). `.claude/skills/foxhound/SKILL.md` |
+
+> Nama tool di Claude Code memakai dash server (`mcp__playwright-chromium__*`, `mcp__chrome-devtools__*`); di Hermes prefix server memakai underscore (`mcp__playwright_chromium__*`, `mcp__chrome_devtools__*`). Fungsi sama — sesuaikan dengan runtime yang sedang dipakai.
+
+**Provisioning MCP (sekali per mesin, `bash .claude/tools/setup-mcp.sh`):** script idempoten yang (1) menautkan binary `caido-mcp-server` yang dibundel di `.claude/tools/bin/caido-mcp-server` (v4.8.0, MIT) ke `~/.local/bin/`, (2) menginstal engine Playwright chromium + webkit (fallback libs WebKit user-space di host non-Ubuntu), (3) menginstal `foxhound-mcp` + addon XPI di profil Firefox khusus `~/.foxhound-profile`, (4) menulis & enable unit systemd user (`midas-caido`, `midas-foxhound-firefox`, `midas-foxhound-hub` ws 9339), (5) menulis `.mcp.json` (Claude Code). Hermes membaca server yang sama dari `~/.hermes/config.yaml` (`mcp_servers`). Sisanya manual sekali: login OAuth Caido dan simpan `FOXHOUND_SECRET` (di `~/.foxhound/foxhound.env` + env MCP).
 
 **Multi-identitas (IDOR / cross-tenant / attacker↔victim / role A-vs-B — inti, bukan hanya OAuth):** setiap sesi menjalankan browser terisolasi SENDIRI dan menjalankan BEBERAPA sekaligus — setiap browser MCP adalah instance `--isolated` terpisah (cookie/sesi/storage sendiri). A di `playwright-chromium`, B di `playwright-chromium-b`; webkit/brave menambah ke-3/ke-4. `browser_close` masing-masing.
 
@@ -262,7 +266,9 @@ curl -x "http://***@$PROXY_IP" <url>
 Gunakan saat host mengembalikan 403/000 dari egress default karena geo non-AS atau pemblokiran datacenter-ASN. Tidak ada proxy yang diwajibkan — semua fitur core berjalan dengan koneksi langsung.
 
 ## Catatan Caido & Browser
-- **Caido mulai tanpa proyek** — sebelum tool riwayat/replay Caido apa pun, pilih proyek (`caido_select_project` / buat `mudhaxk-shared` jika belum ada). `caido_list_requests` error sampai proyek dipilih.
+- **Caido mulai tanpa proyek** — sebelum tool riwayat/replay Caido apa pun, pilih proyek (`caido_select_project` / buat `mudhaxk-shared` jika belum ada). `caido_list_requests` error sampai proyek dipilih. **Di mesin ini `mudhaxk-shared` sudah ada & terpilih** (id `28d15b80-b3fa-4520-9c3a-8f8141b3e26f`); jangan buat proyek baru.
+- **Caido auth = akun Caido Cloud (OAuth device flow), BUKAN guest.** Guest mode (`--allow-guests`) tidak bisa membuat/memilih proyek dan proxy mengembalikan 500 — tidak cukup untuk hunting. Login sudah dilakukan dan token OAuth tersimpan di `~/.caido-mcp/tokens` (refresh-able) sehingga `caido-mcp-server serve` langsung jalan tanpa env token. Membuat ulang login: `CAIDO_URL=http://127.0.0.1:8080 caido-mcp-server login` → buka URL consent, Allow. Instance Caido berjalan sebagai service systemd user `midas-caido` (data di `~/.local/share/caido-cli-data`).
+- **FoxHound butuh daemon:** Firefox headless profil `~/.foxhound-profile` (`midas-foxhound-firefox`) + hub `midas-foxhound-hub` (ws 9339, terikat `[::1]`). Jika `mcp__foxhound__*` menjawab "Extension not connected": cek `systemctl --user status midas-foxhound-firefox midas-foxhound-hub`, restart, tunggu ~3 detik. Secret di `~/.foxhound/foxhound.env` (chmod 600) dan `~/.hermes/.env` (`FOXHOUND_SECRET`).
 - **Chromium + proxy Caido:** merutekan MCP `playwright-chromium` melalui proxy MITM Caido membutuhkan `--ignore-certificate-errors` (lihat contoh `.claude/examples/playwright-caido.json.example`) dan `--proxy-server`; jika muncul loop `net::ERR_TOO_MANY_RETRIES`, jalankan Chromium tanpa proxy Caido.
 - **WebKit via Caido:** gunakan `playwright-webkit` saat Anda ingin Caido menangkap traffic browser.
 

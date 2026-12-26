@@ -7,9 +7,11 @@ description: GUNAKAN SKILL INI ketika Anda perlu menggerakkan browser Firefox ny
 
 ## Setup
 
-- `foxhound-mcp` terinstal global via npm (`npm install -g foxhound-mcp`)
-- Ekstensi Firefox terinstal dan terhubung (localhost:9339)
-- Secret key dikonfigurasi di `.mcp.json`
+- `foxhound-mcp` terinstal via npm (`npm install -g foxhound-mcp`) — di mesin Midas saat ini paket ada di `~/.local/lib/foxhound/node_modules/foxhound-mcp` (v1.0.4), dipanggil `node ~/.local/lib/foxhound/node_modules/foxhound-mcp/dist/foxhound.cjs`.
+- Ekstensi Firefox terinstal dan terhubung (localhost:9339) — addon `foxhound@amrelsagaei.com` (XPI dari AMO) ada di profil Firefox khusus `~/.foxhound-profile` (headless, terpisah dari Firefox user).
+- Secret key dikonfigurasi di `.mcp.json` / env MCP — disimpan di `~/.foxhound/foxhound.env` (chmod 600) dan `~/.hermes/.env` sebagai `FOXHOUND_SECRET` (+ `FOXHOUND_PORT=9339`). Ambil dari popup/options addon (storage key `foxhound_secret`); jika profil dibuat ulang, secret baru di-generate.
+- Daemon (systemd --user): `midas-foxhound-firefox` (Firefox headless profil `~/.foxhound-profile`) dan `midas-foxhound-hub` (hub WebSocket `[::1]:9339`). Cek: `systemctl --user status midas-foxhound-firefox midas-foxhound-hub`. Jika `mcp__foxhound__*` bilang "Extension not connected", restart kedua service dan tunggu ~3 detik.
+- Provisioning dari nol: `bash .claude/tools/setup-mcp.sh` (menginstal paket npm, XPI addon, profil, unit systemd, dan menulis `.mcp.json`).
 
 ## Kapan menggunakan Foxhound alih-alih curl/Caido
 
